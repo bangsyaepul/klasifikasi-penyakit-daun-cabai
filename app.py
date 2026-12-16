@@ -1,4 +1,3 @@
-
 import os
 import io
 import html
@@ -212,47 +211,23 @@ def show_top3(top3):
 
             persentase = probabilitas * 100
 
-            # Satu baris HTML untuk setiap prediksi
-            row_html = f"""
-            <div style="
-                display:flex;
-                flex-direction:row;
-                flex-wrap:nowrap;
-                align-items:center;
-                justify-content:space-between;
-                width:100%;
-                box-sizing:border-box;
-                padding:12px 10px;
-                margin-bottom:8px;
-                gap:8px;
-                border:1px solid rgba(128,128,128,0.35);
-                border-radius:10px;
-                background:rgba(128,128,128,0.06);
-            ">
-                <span style="
-                    flex:1 1 0%;
-                    min-width:0;
-                    text-align:left;
-                    font-size:14px;
-                    font-weight:600;
-                    line-height:1.4;
-                    overflow-wrap:anywhere;
-                ">
-                    {nama}
-                </span>
-
-                <span style="
-                    flex:0 0 60px;
-                    width:60px;
-                    text-align:right;
-                    white-space:nowrap;
-                    font-size:14px;
-                    font-weight:700;
-                ">
-                    {persentase:.1f}%
-                </span>
-            </div>
-            """
+            # Satu baris HTML untuk setiap prediksi.
+            # PENTING: tanpa baris kosong dan tanpa indentasi di dalam string,
+            # kalau tidak Markdown menganggap sebagian HTML sebagai blok kode.
+            row_html = (
+                '<div style="display:flex;flex-direction:row;flex-wrap:nowrap;'
+                'align-items:center;justify-content:space-between;width:100%;'
+                'box-sizing:border-box;padding:12px 10px;margin-bottom:8px;gap:8px;'
+                'border:1px solid rgba(128,128,128,0.35);border-radius:10px;'
+                'background:rgba(128,128,128,0.06);">'
+                '<span style="flex:1 1 0%;min-width:0;text-align:left;font-size:14px;'
+                'font-weight:600;line-height:1.4;overflow-wrap:anywhere;">'
+                f'{nama}</span>'
+                '<span style="flex:0 0 60px;width:60px;text-align:right;'
+                'white-space:nowrap;font-size:14px;font-weight:700;">'
+                f'{persentase:.1f}%</span>'
+                '</div>'
+            )
 
             st.markdown(
                 row_html,
