@@ -131,35 +131,6 @@ def format_label(label):
 
 
 # =====================================================
-# FORMAT PERSENTASE (presisi menyesuaikan besarnya nilai)
-# =====================================================
-
-def fmt_pct(p):
-
-    pct = float(p) * 100
-
-    if pct <= 0:
-        return "0%"
-
-    if pct < 0.01:
-        return "<0.01%"
-
-    if pct < 1:
-        return f"{pct:.2f}%"
-
-    if pct < 99.95:
-        return f"{pct:.1f}%"
-
-    if pct < 99.995:
-        return f"{pct:.2f}%"
-
-    if pct < 100:
-        return ">99.99%"
-
-    return "100%"
-
-
-# =====================================================
 # LOAD MODEL
 # =====================================================
 
@@ -198,7 +169,7 @@ def show_result(label, confidence):
 
     pesan = (
         f"**{emoji} {tanaman.upper()} — {kondisi}**\n\n"
-        f"Keyakinan Model: {fmt_pct(confidence)}"
+        f"Keyakinan Model: {confidence * 100:.1f}%"
     )
 
     if kondisi == "SEHAT":
@@ -213,31 +184,6 @@ def show_result(label, confidence):
 # 3 TEBAKAN TERATAS
 # =====================================================
 
-def render_row(nama, teks_persen):
-
-    # Satu baris HTML. PENTING: tanpa baris kosong dan tanpa indentasi
-    # di dalam string, kalau tidak Markdown menganggapnya blok kode.
-    row_html = (
-        '<div style="display:flex;flex-direction:row;flex-wrap:nowrap;'
-        'align-items:center;justify-content:space-between;width:100%;'
-        'box-sizing:border-box;padding:12px 10px;margin-bottom:8px;gap:8px;'
-        'border:1px solid rgba(128,128,128,0.35);border-radius:10px;'
-        'background:rgba(128,128,128,0.06);">'
-        '<span style="flex:1 1 0%;min-width:0;text-align:left;font-size:14px;'
-        'font-weight:600;line-height:1.4;overflow-wrap:anywhere;">'
-        f'{nama}</span>'
-        '<span style="flex:0 0 76px;width:76px;text-align:right;'
-        'white-space:nowrap;font-size:14px;font-weight:700;">'
-        f'{html.escape(teks_persen)}</span>'
-        '</div>'
-    )
-
-    st.markdown(
-        row_html,
-        unsafe_allow_html=True
-    )
-
-
 def show_top3(top3):
 
     st.markdown("### Tebakan Teratas")
@@ -246,7 +192,7 @@ def show_top3(top3):
         st.info("Data tebakan tidak tersedia.")
         return
 
-    baris = []
+    jumlah = 0
 
     for item in top3[:3]:
 
@@ -263,24 +209,39 @@ def show_top3(top3):
             if not 0 <= probabilitas <= 1:
                 continue
 
-            baris.append((nama, probabilitas))
+            persentase = probabilitas * 100
+
+            # Satu baris HTML untuk setiap prediksi.
+            # PENTING: tanpa baris kosong dan tanpa indentasi di dalam string,
+            # kalau tidak Markdown menganggap sebagian HTML sebagai blok kode.
+            row_html = (
+                '<div style="display:flex;flex-direction:row;flex-wrap:nowrap;'
+                'align-items:center;justify-content:space-between;width:100%;'
+                'box-sizing:border-box;padding:12px 10px;margin-bottom:8px;gap:8px;'
+                'border:1px solid rgba(128,128,128,0.35);border-radius:10px;'
+                'background:rgba(128,128,128,0.06);">'
+                '<span style="flex:1 1 0%;min-width:0;text-align:left;font-size:14px;'
+                'font-weight:600;line-height:1.4;overflow-wrap:anywhere;">'
+                f'{nama}</span>'
+                '<span style="flex:0 0 60px;width:60px;text-align:right;'
+                'white-space:nowrap;font-size:14px;font-weight:700;">'
+                f'{persentase:.1f}%</span>'
+                '</div>'
+            )
+
+            st.markdown(
+                row_html,
+                unsafe_allow_html=True
+            )
+
+            jumlah += 1
 
         except (ValueError, TypeError, IndexError):
 
             continue
 
-    if not baris:
+    if jumlah == 0:
         st.info("Data tebakan tidak valid.")
-        return
-
-    for nama, probabilitas in baris:
-        render_row(nama, fmt_pct(probabilitas))
-
-    # Sisa probabilitas dari kelas di luar 3 teratas, agar total = 100%
-    sisa = 1.0 - sum(p for _, p in baris)
-
-    if sisa >= 0.0001:
-        render_row("Kelas lainnya", fmt_pct(sisa))
 
 
 # =====================================================
