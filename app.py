@@ -1,76 +1,239 @@
 
-# app.py - demo web. Jalankan: streamlit run app.py
+# app.py - Deteksi Penyakit Daun
+# Jalankan: streamlit run app.py
 
 import os
 import streamlit as st
 from PIL import Image, ImageOps
 from predict import Detector
 
-st.set_page_config(page_title="Deteksi Penyakit Daun", page_icon="🌿")
-st.title("🌿 Deteksi Daun Cabai, Tomat, dan Kentang")
-st.caption("Foto satu daun dengan latar polos dan cahaya cukup untuk hasil terbaik.")
 
-INFO = {
-    "TYLCV": "TYLCV (Tomato Yellow Leaf Curl Virus): daun menguning dan menggulung ke atas, tanaman kerdil.",
-    "Leaf Curl": "Leaf Curl: daun keriting dan menggulung.",
-    "Yellow Virus": "Virus kuning: daun menguning, pertumbuhan terhambat.",
+# =====================================================
+# KONFIGURASI HALAMAN
+# =====================================================
+
+st.set_page_config(
+    page_title="Deteksi Penyakit Daun",
+    page_icon="🌿",
+    layout="centered"
+)
+
+st.title("🌿 Deteksi Daun Cabai, Tomat, dan Kentang")
+
+st.caption(
+    "Foto satu daun dengan latar polos dan cahaya cukup "
+    "untuk hasil terbaik."
+)
+
+
+# =====================================================
+# PENYESUAIAN LABEL DATASET
+# =====================================================
+
+LABEL_DISPLAY = {
+    "Cabai - Leaf Curl": "Cabai - LEAFCURL",
+    "Cabai - Sehat": "Cabai - SEHAT",
+    "Cabai - Yellow Virus": "Cabai - YELLOWWISS",
+    "Kentang - Sehat": "Kentang - SEHAT",
+    "Tomat - Sehat": "Tomat - SEHAT",
+    "Tomat - TYLCV": "Tomat - TYLCV"
 }
 
 
+# =====================================================
+# INFORMASI PENYAKIT
+# =====================================================
+
+INFO = {
+    "LEAFCURL": (
+        "Penyakit Leaf Curl menyebabkan daun keriting "
+        "dan menggulung."
+    ),
+
+    "YELLOWWISS": (
+        "Virus kuning menyebabkan daun menguning "
+        "dan pertumbuhan tanaman terhambat."
+    ),
+
+    "TYLCV": (
+        "TYLCV (Tomato Yellow Leaf Curl Virus): "
+        "daun menguning dan menggulung ke atas, "
+        "serta tanaman dapat menjadi kerdil."
+    )
+}
+
+
+# =====================================================
+# LOAD MODEL
+# =====================================================
+
 @st.cache_resource
 def load():
-    return Detector(os.path.dirname(os.path.abspath(__file__)))
+    return Detector(
+        os.path.dirname(os.path.abspath(__file__))
+    )
 
 
 det = load()
 
-tab_cam, tab_up = st.tabs(["📷 Kamera", "🖼️ Unggah foto"])
+
+# =====================================================
+# INPUT FOTO
+# =====================================================
+
+tab_cam, tab_up = st.tabs([
+    "📷 Kamera",
+    "🖼️ Unggah foto"
+])
 
 with tab_cam:
-    shot = st.camera_input("Arahkan kamera ke daun, lalu ambil foto")
+    shot = st.camera_input(
+        "Arahkan kamera ke daun, lalu ambil foto"
+    )
 
 with tab_up:
-    upl = st.file_uploader("Pilih foto daun", type=["jpg", "jpeg", "png"])
+    upl = st.file_uploader(
+        "Pilih foto daun",
+        type=["jpg", "jpeg", "png"]
+    )
+
+
+# =====================================================
+# PROSES PREDIKSI
+# =====================================================
 
 f = shot or upl
 
 if f:
+
     img = Image.open(f)
+
+    # Memperbaiki orientasi gambar
     disp = ImageOps.exif_transpose(img).copy()
     disp.thumbnail((800, 800))
 
     st.image(disp)
 
-    with st.spinner("Menganalisis..."):
+    # Proses analisis
+    with st.spinner("Menganalisis gambar..."):
         r = det.predict(img)
 
-    if r["accepted"]:
-        tanaman, kondisi = r["label"].split(" - ", 1)
 
-        msg = (
-            f"### {tanaman.upper()} — {kondisi.upper()}\n"
-            f"Keyakinan {r['confidence']*100:.1f}%"
+    # =================================================
+    # MENGAMBIL 3 TEBAKAN TERATAS
+    # =================================================
+
+    top3 = r["details"][0]["top3"]
+
+
+    # =================================================
+    # HASIL PREDIKSI DITERIMA
+    # =================================================
+
+    if r["accepted"]:
+
+        # Label asli dari model
+        original_label = r["label"]
+
+        # Label tampilan sesuai dataset
+        display_label = LABEL_DISPLAY.get(
+            original_label,
+            original_label.upper()
         )
 
-        (st.success if kondisi == "Sehat" else st.error)(msg)
+        tanaman, kondisi = display_label.split(" - ", 1)
 
-        # 3 tebakan teratas berada di bawah persentase keyakinan
-        with st.expander("Detail (3 tebakan teratas)"):
-            for nama, p in r["details"][0]["top3"]:
-                st.write(f"{nama}: {p*100:.1f}%")
-                st.progress(min(max(p, 0.0), 1.0))
+        # =============================================
+        # SATU KOTAK HASIL PREDIKSI
+        # =============================================
 
-        if kondisi in INFO:
-            st.info(INFO[kondisi])
+        with st.container(border=True):
+
+            # Hasil prediksi
+            st.markdown(
+                f"### 🌿 {tanaman.upper()} — {kondisi}"
+            )
+
+            # Persentase keyakinan model
+            st.markdown(
+                f"**Keyakinan Model: "
+                f"{r['confidence'] * 100:.1f}%**"
+            )
+
+            st.divider()
+
+            # =========================================
+            # 3 TEBAKAN TERATAS
+            # =========================================
+
+            st.markdown("**3 Tebakan Teratas**")
+
+            for nama, p in top3:
+
+                # Mengubah nama sesuai label dataset
+                nama_tampilan = LABEL_DISPLAY.get(
+                    nama,
+                    nama.upper()
+                )
+
+                col1, col2 = st.columns([3, 1])
+
+                with col1:
+                    st.write(nama_tampilan)
+
+                with col2:
+                    st.markdown(
+                        f"<div style='text-align:right; "
+                        f"font-weight:600;'>{p * 100:.1f}%</div>",
+                        unsafe_allow_html=True
+                    )
+
+            # =========================================
+            # INFORMASI PENYAKIT
+            # =========================================
+
+            if kondisi in INFO:
+                st.divider()
+                st.markdown("**Informasi Penyakit**")
+                st.write(INFO[kondisi])
+
+
+    # =================================================
+    # HASIL PREDIKSI DITOLAK
+    # =================================================
 
     else:
+
         st.warning(
-            "### Tidak dikenali\n"
+            "### Tidak Dikenali\n"
             "Foto ini bukan daun cabai, tomat, atau kentang, "
-            "atau terlalu tidak jelas. Coba foto lebih dekat dengan latar polos."
+            "atau gambar terlalu tidak jelas. "
+            "Coba foto lebih dekat dengan latar polos."
         )
 
-        with st.expander("Detail (3 tebakan teratas)"):
-            for nama, p in r["details"][0]["top3"]:
-                st.write(f"{nama}: {p*100:.1f}%")
-                st.progress(min(max(p, 0.0), 1.0))
+        # =============================================
+        # KOTAK 3 TEBAKAN TERATAS
+        # =============================================
+
+        with st.container(border=True):
+
+            st.markdown("**3 Tebakan Teratas**")
+
+            for nama, p in top3:
+
+                nama_tampilan = LABEL_DISPLAY.get(
+                    nama,
+                    nama.upper()
+                )
+
+                col1, col2 = st.columns([3, 1])
+
+                with col1:
+                    st.write(nama_tampilan)
+
+                with col2:
+                    st.markdown(
+                        f"<div style='text-align:right; "
+                        f"font-weight:600;'>{p * 100:.1f}%</div>",
+                        unsafe_allow_html=True
+                    )
