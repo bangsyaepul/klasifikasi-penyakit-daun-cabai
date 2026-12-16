@@ -27,30 +27,36 @@ st.caption(
 
 
 # =====================================================
-# CSS KOTAK HASIL PREDIKSI
+# CSS RESPONSIVE
 # =====================================================
 
 st.markdown(
     """
     <style>
+
+    /* Kotak hasil prediksi */
     .result-box {
         padding: 18px;
         border-radius: 12px;
         border: 2px solid;
         margin-bottom: 15px;
+        width: 100%;
+        box-sizing: border-box;
     }
 
     .result-box h3 {
         margin: 0 0 12px 0;
         font-size: 22px;
+        line-height: 1.4;
     }
 
-    .result-box p {
+    .result-box .confidence {
         margin: 0;
         font-size: 16px;
         font-weight: 600;
     }
 
+    /* Warna sehat */
     .healthy-box {
         background-color: #A5D6A7;
         border-color: #1B5E20;
@@ -58,10 +64,11 @@ st.markdown(
     }
 
     .healthy-box h3,
-    .healthy-box p {
+    .healthy-box .confidence {
         color: #123D16 !important;
     }
 
+    /* Warna penyakit */
     .disease-box {
         background-color: #EF9A9A;
         border-color: #B71C1C;
@@ -69,9 +76,80 @@ st.markdown(
     }
 
     .disease-box h3,
-    .disease-box p {
+    .disease-box .confidence {
         color: #7F0000 !important;
     }
+
+    /* Judul 3 tebakan */
+    .prediction-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 0 0 20px 0;
+    }
+
+    /* Baris prediksi responsif */
+    .prediction-row {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        box-sizing: border-box;
+        margin-bottom: 20px;
+    }
+
+    /* Nama kelas di sebelah kiri */
+    .prediction-name {
+        flex: 1;
+        min-width: 0;
+        font-size: 16px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    /* Persentase di sebelah kanan */
+    .prediction-percent {
+        flex: 0 0 75px;
+        min-width: 75px;
+        text-align: right;
+        white-space: nowrap;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.5;
+    }
+
+    /* Penyesuaian layar HP */
+    @media screen and (max-width: 480px) {
+
+        .result-box {
+            padding: 15px;
+        }
+
+        .result-box h3 {
+            font-size: 19px;
+        }
+
+        .result-box .confidence {
+            font-size: 15px;
+        }
+
+        .prediction-name {
+            font-size: 15px;
+        }
+
+        .prediction-percent {
+            font-size: 15px;
+            flex-basis: 70px;
+            min-width: 70px;
+        }
+
+        .prediction-row {
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+    }
+
     </style>
     """,
     unsafe_allow_html=True
@@ -104,29 +182,6 @@ PLANT_EMOJI = {
 
 
 # =====================================================
-# INFORMASI PENYAKIT
-# =====================================================
-
-INFO = {
-    "LEAFCURL": (
-        "Penyakit Leaf Curl menyebabkan daun keriting "
-        "dan menggulung."
-    ),
-
-    "YELLOWWISS": (
-        "Virus kuning menyebabkan daun menguning "
-        "dan pertumbuhan tanaman terhambat."
-    ),
-
-    "TYLCV": (
-        "TYLCV (Tomato Yellow Leaf Curl Virus): "
-        "daun menguning dan menggulung ke atas, "
-        "serta tanaman dapat menjadi kerdil."
-    )
-}
-
-
-# =====================================================
 # LOAD MODEL
 # =====================================================
 
@@ -141,31 +196,56 @@ det = load()
 
 
 # =====================================================
-# PILIH METODE INPUT FOTO
+# INPUT FOTO
 # =====================================================
 
-mode = st.radio(
-    "Pilih metode input foto:",
-    ["🖼️ Unggah Foto", "📷 Kamera"],
-    horizontal=True
-)
+tab_cam, tab_up = st.tabs([
+    "📷 Kamera",
+    "🖼️ Unggah foto"
+])
 
-f = None
+with tab_cam:
 
-if mode == "📷 Kamera":
-
-    f = st.camera_input(
+    shot = st.camera_input(
         "Arahkan kamera ke daun, lalu ambil foto",
         key="camera_photo"
     )
 
-else:
+    proses_kamera = st.button(
+        "🔍 Analisis Foto",
+        key="proses_kamera",
+        disabled=shot is None,
+        use_container_width=True
+    )
 
-    f = st.file_uploader(
+
+with tab_up:
+
+    upl = st.file_uploader(
         "Pilih foto daun",
         type=["jpg", "jpeg", "png"],
         key="uploaded_photo"
     )
+
+    proses_upload = st.button(
+        "🔍 Analisis Foto",
+        key="proses_upload",
+        disabled=upl is None,
+        use_container_width=True
+    )
+
+
+# =====================================================
+# MENENTUKAN FOTO YANG DIANALISIS
+# =====================================================
+
+f = None
+
+if proses_kamera:
+    f = shot
+
+elif proses_upload:
+    f = upl
 
 
 # =====================================================
@@ -242,61 +322,52 @@ if f is not None:
                     <h3>
                         {emoji_tanaman} {tanaman.upper()} — {kondisi}
                     </h3>
-                    <p>
+
+                    <div class="confidence">
                         Keyakinan Model:
                         {r['confidence'] * 100:.1f}%
-                    </p>
+                    </div>
                 </div>
                 """,
                 unsafe_allow_html=True
             )
-
-            st.divider()
 
 
             # =============================================
             # 3 TEBAKAN TERATAS
             # =============================================
 
-            st.markdown("**3 Tebakan Teratas**")
+            st.markdown(
+                '<div class="prediction-title">'
+                '3 Tebakan Teratas'
+                '</div>',
+                unsafe_allow_html=True
+            )
 
             for nama, p in top3:
 
+                # Mengubah nama sesuai label dataset
                 nama_tampilan = LABEL_DISPLAY.get(
                     nama,
                     nama.upper()
                 )
 
-                col1, col2 = st.columns([3, 1])
+                # Menampilkan nama dan persentase
+                # dalam satu baris responsif
+                st.markdown(
+                    f"""
+                    <div class="prediction-row">
+                        <div class="prediction-name">
+                            {nama_tampilan}
+                        </div>
 
-                with col1:
-                    st.write(nama_tampilan)
-
-                with col2:
-                    st.markdown(
-                        f"""
-                        <div style="
-                            text-align: right;
-                            font-weight: 600;
-                        ">
+                        <div class="prediction-percent">
                             {p * 100:.1f}%
                         </div>
-                        """,
-                        unsafe_allow_html=True
-                    )
-
-
-            # =============================================
-            # INFORMASI PENYAKIT
-            # =============================================
-
-            if kondisi in INFO:
-
-                st.divider()
-
-                st.markdown("**Informasi Penyakit**")
-
-                st.write(INFO[kondisi])
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
 
 
         # =================================================
@@ -311,6 +382,7 @@ if f is not None:
                 "atau gambar terlalu tidak jelas. "
                 "Coba foto lebih dekat dengan latar polos."
             )
+
 
             # =============================================
             # 3 TEBAKAN TERATAS
@@ -327,23 +399,21 @@ if f is not None:
                         nama.upper()
                     )
 
-                    col1, col2 = st.columns([3, 1])
+                    st.markdown(
+                        f"""
+                        <div class="prediction-row">
+                            <div class="prediction-name">
+                                {nama_tampilan}
+                            </div>
 
-                    with col1:
-                        st.write(nama_tampilan)
-
-                    with col2:
-                        st.markdown(
-                            f"""
-                            <div style="
-                                text-align: right;
-                                font-weight: 600;
-                            ">
+                            <div class="prediction-percent">
                                 {p * 100:.1f}%
                             </div>
-                            """,
-                            unsafe_allow_html=True
-                        )
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
+
 
     except Exception as e:
 
