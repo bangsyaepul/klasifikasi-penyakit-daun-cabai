@@ -27,29 +27,42 @@ st.caption(
 
 
 # =====================================================
-# CSS KOTAK HASIL PREDIKSI
+# CSS KOTAK HASIL DAN RESPONSIVE
 # =====================================================
 
 st.markdown(
     """
     <style>
+
+    /* =============================================
+       KOTAK HASIL PREDIKSI
+    ============================================= */
+
     .result-box {
         padding: 18px;
         border-radius: 12px;
         border: 2px solid;
         margin-bottom: 15px;
+        width: 100%;
+        box-sizing: border-box;
     }
 
     .result-box h3 {
         margin: 0 0 12px 0;
         font-size: 22px;
+        line-height: 1.4;
     }
 
-    .result-box p {
+    .result-box .confidence {
         margin: 0;
         font-size: 16px;
         font-weight: 600;
     }
+
+
+    /* =============================================
+       WARNA HASIL SEHAT
+    ============================================= */
 
     .healthy-box {
         background-color: #A5D6A7;
@@ -58,9 +71,14 @@ st.markdown(
     }
 
     .healthy-box h3,
-    .healthy-box p {
+    .healthy-box .confidence {
         color: #123D16 !important;
     }
+
+
+    /* =============================================
+       WARNA HASIL PENYAKIT
+    ============================================= */
 
     .disease-box {
         background-color: #EF9A9A;
@@ -69,9 +87,107 @@ st.markdown(
     }
 
     .disease-box h3,
-    .disease-box p {
+    .disease-box .confidence {
         color: #7F0000 !important;
     }
+
+
+    /* =============================================
+       JUDUL 3 TEBAKAN TERATAS
+    ============================================= */
+
+    .prediction-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-top: 20px;
+        margin-bottom: 20px;
+    }
+
+
+    /* =============================================
+       BARIS PERSENTASE RESPONSIVE
+    ============================================= */
+
+    .prediction-row {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+
+        width: 100%;
+        gap: 12px;
+        box-sizing: border-box;
+
+        margin-bottom: 20px;
+    }
+
+    /* Nama kelas di sebelah kiri */
+    .prediction-name {
+        flex: 1;
+        min-width: 0;
+
+        font-size: 16px;
+        line-height: 1.5;
+
+        overflow-wrap: anywhere;
+        word-break: normal;
+    }
+
+    /* Persentase di sebelah kanan */
+    .prediction-percent {
+        flex: 0 0 75px;
+        width: 75px;
+        min-width: 75px;
+
+        text-align: right;
+        white-space: nowrap;
+
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.5;
+    }
+
+
+    /* =============================================
+       PENYESUAIAN LAYAR HP
+    ============================================= */
+
+    @media screen and (max-width: 480px) {
+
+        .result-box {
+            padding: 15px;
+        }
+
+        .result-box h3 {
+            font-size: 19px;
+        }
+
+        .result-box .confidence {
+            font-size: 15px;
+        }
+
+        .prediction-title {
+            font-size: 15px;
+        }
+
+        .prediction-row {
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .prediction-name {
+            font-size: 15px;
+        }
+
+        .prediction-percent {
+            flex-basis: 70px;
+            width: 70px;
+            min-width: 70px;
+
+            font-size: 15px;
+        }
+    }
+
     </style>
     """,
     unsafe_allow_html=True
@@ -100,29 +216,6 @@ PLANT_EMOJI = {
     "CABAI": "🌶️",
     "TOMAT": "🍅",
     "KENTANG": "🥔"
-}
-
-
-# =====================================================
-# INFORMASI PENYAKIT
-# =====================================================
-
-INFO = {
-    "LEAFCURL": (
-        "Penyakit Leaf Curl menyebabkan daun keriting "
-        "dan menggulung."
-    ),
-
-    "YELLOWWISS": (
-        "Virus kuning menyebabkan daun menguning "
-        "dan pertumbuhan tanaman terhambat."
-    ),
-
-    "TYLCV": (
-        "TYLCV (Tomato Yellow Leaf Curl Virus): "
-        "daun menguning dan menggulung ke atas, "
-        "serta tanaman dapat menjadi kerdil."
-    )
 }
 
 
@@ -242,61 +335,53 @@ if f is not None:
                     <h3>
                         {emoji_tanaman} {tanaman.upper()} — {kondisi}
                     </h3>
-                    <p>
+
+                    <div class="confidence">
                         Keyakinan Model:
                         {r['confidence'] * 100:.1f}%
-                    </p>
+                    </div>
                 </div>
                 """,
                 unsafe_allow_html=True
             )
-
-            st.divider()
 
 
             # =============================================
             # 3 TEBAKAN TERATAS
             # =============================================
 
-            st.markdown("**3 Tebakan Teratas**")
+            st.markdown(
+                '<div class="prediction-title">'
+                '3 Tebakan Teratas'
+                '</div>',
+                unsafe_allow_html=True
+            )
 
             for nama, p in top3:
 
+                # Mengubah nama sesuai label dataset
                 nama_tampilan = LABEL_DISPLAY.get(
                     nama,
                     nama.upper()
                 )
 
-                col1, col2 = st.columns([3, 1])
+                # Nama dan persentase dalam satu baris
+                st.markdown(
+                    f"""
+                    <div class="prediction-row">
 
-                with col1:
-                    st.write(nama_tampilan)
+                        <div class="prediction-name">
+                            {nama_tampilan}
+                        </div>
 
-                with col2:
-                    st.markdown(
-                        f"""
-                        <div style="
-                            text-align: right;
-                            font-weight: 600;
-                        ">
+                        <div class="prediction-percent">
                             {p * 100:.1f}%
                         </div>
-                        """,
-                        unsafe_allow_html=True
-                    )
 
-
-            # =============================================
-            # INFORMASI PENYAKIT
-            # =============================================
-
-            if kondisi in INFO:
-
-                st.divider()
-
-                st.markdown("**Informasi Penyakit**")
-
-                st.write(INFO[kondisi])
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
 
 
         # =================================================
@@ -311,6 +396,7 @@ if f is not None:
                 "atau gambar terlalu tidak jelas. "
                 "Coba foto lebih dekat dengan latar polos."
             )
+
 
             # =============================================
             # 3 TEBAKAN TERATAS
@@ -327,23 +413,23 @@ if f is not None:
                         nama.upper()
                     )
 
-                    col1, col2 = st.columns([3, 1])
+                    st.markdown(
+                        f"""
+                        <div class="prediction-row">
 
-                    with col1:
-                        st.write(nama_tampilan)
+                            <div class="prediction-name">
+                                {nama_tampilan}
+                            </div>
 
-                    with col2:
-                        st.markdown(
-                            f"""
-                            <div style="
-                                text-align: right;
-                                font-weight: 600;
-                            ">
+                            <div class="prediction-percent">
                                 {p * 100:.1f}%
                             </div>
-                            """,
-                            unsafe_allow_html=True
-                        )
+
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
+
 
     except Exception as e:
 
