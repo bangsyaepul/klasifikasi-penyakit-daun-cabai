@@ -41,6 +41,17 @@ LABEL_DISPLAY = {
 
 
 # =====================================================
+# EMOJI BERDASARKAN JENIS TANAMAN
+# =====================================================
+
+PLANT_EMOJI = {
+    "CABAI": "🌶️",
+    "TOMAT": "🍅",
+    "KENTANG": "🥔"
+}
+
+
+# =====================================================
 # INFORMASI PENYAKIT
 # =====================================================
 
@@ -143,15 +154,21 @@ if f:
 
         tanaman, kondisi = display_label.split(" - ", 1)
 
+        # Emoji sesuai jenis tanaman
+        emoji_tanaman = PLANT_EMOJI.get(
+            tanaman.upper(),
+            "🌿"
+        )
+
         # =============================================
         # SATU KOTAK HASIL PREDIKSI
         # =============================================
 
         with st.container(border=True):
 
-            # Hasil prediksi
+            # Hasil prediksi dengan emoji tanaman
             st.markdown(
-                f"### TERDETEKSI SEBAGAI : {tanaman.upper()} — {kondisi}"
+                f"### {emoji_tanaman} {tanaman.upper()} — {kondisi}"
             )
 
             # Persentase keyakinan model
