@@ -1,5 +1,6 @@
 
 import os
+import html
 import streamlit as st
 from PIL import Image, ImageOps
 from predict import Detector
@@ -30,88 +31,131 @@ st.caption(
 st.markdown("""
 <style>
 
-/* Box hasil prediksi */
-.prediction-box {
+/* BOX HASIL PREDIKSI */
+
+.result-box {
     width: 100%;
     box-sizing: border-box;
     padding: 18px;
     border-radius: 12px;
-    margin: 12px 0;
+    border: 2px solid;
+    margin: 12px 0 16px 0;
     overflow-wrap: anywhere;
 }
 
-.prediction-box.healthy {
+.result-box h3 {
+    margin: 0 0 12px 0;
+    font-size: clamp(17px, 4vw, 23px);
+    line-height: 1.4;
+    font-weight: 750;
+}
+
+.result-box p {
+    margin: 0;
+    font-size: clamp(14px, 3vw, 17px);
+    line-height: 1.5;
+    font-weight: 600;
+}
+
+.healthy-box {
     background-color: #A5D6A7;
-    border: 2px solid #1B5E20;
+    border-color: #1B5E20;
     color: #123D16;
 }
 
-.prediction-box.disease {
-    background-color: #EF9A9A;
-    border: 2px solid #B71C1C;
-    color: #7F0000;
-}
-
-.prediction-box h3 {
-    font-size: clamp(17px, 4vw, 23px);
-    line-height: 1.4;
-    margin: 0 0 10px 0;
-    overflow-wrap: anywhere;
-}
-
-.prediction-box p {
-    font-size: clamp(14px, 3vw, 17px);
-    margin: 0;
-    font-weight: 600;
-}
-
-.prediction-box.healthy h3,
-.prediction-box.healthy p {
+.healthy-box h3,
+.healthy-box p {
     color: #123D16 !important;
 }
 
-.prediction-box.disease h3,
-.prediction-box.disease p {
+.disease-box {
+    background-color: #EF9A9A;
+    border-color: #B71C1C;
+    color: #7F0000;
+}
+
+.disease-box h3,
+.disease-box p {
     color: #7F0000 !important;
 }
 
-/* Daftar tebakan */
-.top-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
+
+/* 3 TEBAKAN TERATAS */
+
+.top3-container {
     width: 100%;
-    padding: 12px;
-    margin-bottom: 8px;
-    border: 1px solid rgba(128,128,128,0.35);
-    border-radius: 9px;
     box-sizing: border-box;
+    margin-top: 12px;
 }
 
-.top-name {
-    flex: 1;
+.top3-item {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 14px;
+    margin-bottom: 9px;
+    border: 1px solid rgba(128,128,128,0.30);
+    border-radius: 10px;
+    background-color: rgba(128,128,128,0.06);
+}
+
+.top3-name {
+    display: block;
+    flex: 1 1 auto;
     min-width: 0;
     font-size: 14px;
     font-weight: 600;
+    line-height: 1.4;
     overflow-wrap: anywhere;
+    text-align: left;
 }
 
-.top-percent {
-    flex-shrink: 0;
+.top3-percent {
+    display: block;
+    flex: 0 0 auto;
+    min-width: 65px;
     font-size: 14px;
     font-weight: 750;
+    text-align: right;
     white-space: nowrap;
 }
 
-@media(max-width:480px) {
-    .prediction-box {
+
+/* RESPONSIVE HP */
+
+@media screen and (max-width: 600px) {
+
+    .result-box {
         padding: 14px;
     }
 
-    .top-item {
-        padding: 10px;
+    .top3-item {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding: 12px 10px;
+        gap: 8px;
     }
+
+    .top3-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 13px;
+    }
+
+    .top3-percent {
+        flex: 0 0 auto;
+        min-width: 60px;
+        font-size: 13px;
+    }
+
 }
 
 </style>
@@ -171,6 +215,7 @@ INFO = {
 # =====================================================
 
 def format_label(label):
+
     label = str(label)
 
     return LABEL_DISPLAY.get(
@@ -187,35 +232,56 @@ def show_top3(top3):
 
     st.markdown("### 3 Tebakan Teratas")
 
-    if not isinstance(top3, (list, tuple)) or not top3:
+    if not isinstance(top3, (list, tuple)) or len(top3) == 0:
         st.info("Data tebakan belum tersedia.")
         return
+
+    items_html = []
 
     for item in top3[:3]:
 
         try:
+
+            if not isinstance(item, (list, tuple)) or len(item) != 2:
+                continue
+
             nama, probabilitas = item
 
-            nama = format_label(nama)
+            nama = html.escape(format_label(nama))
             probabilitas = float(probabilitas)
 
             if not 0 <= probabilitas <= 1:
                 continue
 
-            col1, col2 = st.columns([4, 1])
+            persentase = probabilitas * 100
 
-            with col1:
-                st.markdown(
-                    f"**{nama}**"
-                )
+            items_html.append(
+                f"""
+                <div class="top3-item">
+                    <div class="top3-name">
+                        {nama}
+                    </div>
 
-            with col2:
-                st.markdown(
-                    f"**{probabilitas * 100:.1f}%**"
-                )
+                    <div class="top3-percent">
+                        {persentase:.1f}%
+                    </div>
+                </div>
+                """
+            )
 
         except (ValueError, TypeError, IndexError):
-            st.warning("Data tebakan tidak valid.")
+            continue
+
+    if not items_html:
+        st.info("Data tebakan tidak valid.")
+        return
+
+    st.markdown(
+        '<div class="top3-container">'
+        + "".join(items_html)
+        + '</div>',
+        unsafe_allow_html=True
+    )
 
 
 # =====================================================
@@ -224,6 +290,7 @@ def show_top3(top3):
 
 @st.cache_resource
 def load():
+
     return Detector(
         os.path.dirname(os.path.abspath(__file__))
     )
@@ -233,45 +300,20 @@ det = load()
 
 
 # =====================================================
-# PILIH METODE INPUT FOTO
+# FUNGSI PROSES PREDIKSI
 # =====================================================
 
-mode = st.radio(
-    "Pilih metode input foto:",
-    ["🖼️ Unggah Foto", "📷 Kamera"],
-    horizontal=True
-)
-
-f = None
-
-if mode == "📷 Kamera":
-
-    f = st.camera_input(
-        "Arahkan kamera ke daun, lalu ambil foto",
-        key="camera_photo"
-    )
-
-else:
-
-    f = st.file_uploader(
-        "Pilih foto daun",
-        type=["jpg", "jpeg", "png"],
-        key="uploaded_photo"
-    )
-
-
-# =====================================================
-# PROSES PREDIKSI
-# =====================================================
-
-if f is not None:
+def process_prediction(f):
 
     try:
 
+        # Membaca gambar
         img = Image.open(f)
 
+        # Memperbaiki orientasi gambar
         img = ImageOps.exif_transpose(img).copy()
 
+        # Menampilkan gambar
         disp = img.copy()
         disp.thumbnail((800, 800))
 
@@ -282,15 +324,21 @@ if f is not None:
 
         # Analisis gambar
         with st.spinner("Menganalisis gambar..."):
+
             r = det.predict(img)
 
         if not isinstance(r, dict):
-            raise ValueError("Format hasil prediksi tidak valid.")
+            raise ValueError(
+                "Format hasil prediksi tidak valid."
+            )
 
+        # Mengambil detail prediksi
         details = r.get("details")
 
         if not isinstance(details, (list, tuple)) or not details:
-            raise ValueError("Detail hasil prediksi tidak tersedia.")
+            raise ValueError(
+                "Detail hasil prediksi tidak tersedia."
+            )
 
         top3 = details[0].get("top3", [])
 
@@ -303,7 +351,9 @@ if f is not None:
             original_label = r.get("label")
 
             if not original_label:
-                raise ValueError("Label prediksi tidak tersedia.")
+                raise ValueError(
+                    "Label prediksi tidak tersedia."
+                )
 
             display_label = format_label(original_label)
 
@@ -322,28 +372,38 @@ if f is not None:
             confidence = float(r.get("confidence", 0))
 
             if not 0 <= confidence <= 1:
-                raise ValueError("Nilai confidence tidak valid.")
+                raise ValueError(
+                    "Nilai confidence tidak valid."
+                )
 
-            warna = (
-                "healthy"
-                if kondisi == "SEHAT"
-                else "disease"
-            )
+            # Menentukan warna box
+            if kondisi == "SEHAT":
+
+                warna_box = "healthy-box"
+
+            else:
+
+                warna_box = "disease-box"
 
             # Box hasil prediksi
             st.markdown(
                 f"""
-                <div class="prediction-box {warna}">
+                <div class="result-box {warna_box}">
                     <h3>
-                        {emoji} {tanaman.upper()} — {kondisi}
+                        {emoji} {html.escape(tanaman.upper())}
+                        — {html.escape(kondisi)}
                     </h3>
+
                     <p>
-                        Keyakinan Model: {confidence * 100:.1f}%
+                        Keyakinan Model:
+                        {confidence * 100:.1f}%
                     </p>
                 </div>
                 """,
                 unsafe_allow_html=True
             )
+
+            st.divider()
 
             # 3 tebakan teratas
             show_top3(top3)
@@ -371,6 +431,7 @@ if f is not None:
             )
 
             with st.container(border=True):
+
                 show_top3(top3)
 
     except Exception as e:
@@ -378,3 +439,59 @@ if f is not None:
         st.error(
             f"Terjadi kesalahan saat memproses gambar: {e}"
         )
+
+
+# =====================================================
+# TAB INPUT FOTO
+# =====================================================
+
+tab_upload, tab_camera = st.tabs(
+    ["🖼️ Unggah Foto", "📷 Kamera"]
+)
+
+
+# =====================================================
+# TAB UNGGAH FOTO
+# =====================================================
+
+with tab_upload:
+
+    st.markdown("### Unggah Foto Daun")
+
+    uploaded_file = st.file_uploader(
+        "Pilih foto daun cabai, tomat, atau kentang",
+        type=["jpg", "jpeg", "png"],
+        key="uploaded_photo"
+    )
+
+    if st.button(
+        "🔍 Analisis Foto",
+        key="analyze_upload",
+        use_container_width=True,
+        disabled=uploaded_file is None
+    ):
+
+        process_prediction(uploaded_file)
+
+
+# =====================================================
+# TAB KAMERA
+# =====================================================
+
+with tab_camera:
+
+    st.markdown("### Ambil Foto Daun")
+
+    camera_file = st.camera_input(
+        "Arahkan kamera ke daun, lalu ambil foto",
+        key="camera_photo"
+    )
+
+    if st.button(
+        "🔍 Analisis Foto Kamera",
+        key="analyze_camera",
+        use_container_width=True,
+        disabled=camera_file is None
+    ):
+
+        process_prediction(camera_file)
