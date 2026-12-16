@@ -27,6 +27,58 @@ st.caption(
 
 
 # =====================================================
+# CSS KOTAK HASIL PREDIKSI
+# =====================================================
+
+st.markdown(
+    """
+    <style>
+    .result-box {
+        padding: 18px;
+        border-radius: 12px;
+        border: 2px solid;
+        margin-bottom: 15px;
+    }
+
+    .result-box h3 {
+        margin: 0 0 12px 0;
+        font-size: 22px;
+    }
+
+    .result-box p {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .healthy-box {
+        background-color: #A5D6A7;
+        border-color: #1B5E20;
+        color: #123D16;
+    }
+
+    .healthy-box h3,
+    .healthy-box p {
+        color: #123D16 !important;
+    }
+
+    .disease-box {
+        background-color: #EF9A9A;
+        border-color: #B71C1C;
+        color: #7F0000;
+    }
+
+    .disease-box h3,
+    .disease-box p {
+        color: #7F0000 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# =====================================================
 # PENYESUAIAN LABEL DATASET
 # =====================================================
 
@@ -89,23 +141,30 @@ det = load()
 
 
 # =====================================================
-# INPUT FOTO
+# PILIH METODE INPUT FOTO
 # =====================================================
 
-tab_cam, tab_up = st.tabs([
-    "📷 Kamera",
-    "🖼️ Unggah foto"
-])
+mode = st.radio(
+    "Pilih metode input foto:",
+    ["🖼️ Unggah Foto", "📷 Kamera"],
+    horizontal=True
+)
 
-with tab_cam:
-    shot = st.camera_input(
-        "Arahkan kamera ke daun, lalu ambil foto"
+f = None
+
+if mode == "📷 Kamera":
+
+    f = st.camera_input(
+        "Arahkan kamera ke daun, lalu ambil foto",
+        key="camera_photo"
     )
 
-with tab_up:
-    upl = st.file_uploader(
+else:
+
+    f = st.file_uploader(
         "Pilih foto daun",
-        type=["jpg", "jpeg", "png"]
+        type=["jpg", "jpeg", "png"],
+        key="uploaded_photo"
     )
 
 
@@ -113,161 +172,91 @@ with tab_up:
 # PROSES PREDIKSI
 # =====================================================
 
-f = shot or upl
+if f is not None:
 
-if f:
+    try:
 
-    img = Image.open(f)
+        img = Image.open(f)
 
-    # Memperbaiki orientasi gambar
-    disp = ImageOps.exif_transpose(img).copy()
-    disp.thumbnail((800, 800))
+        # Memperbaiki orientasi gambar
+        img = ImageOps.exif_transpose(img).copy()
 
-    st.image(disp)
+        # Menampilkan foto
+        disp = img.copy()
+        disp.thumbnail((800, 800))
 
-    # Proses analisis
-    with st.spinner("Menganalisis gambar..."):
-        r = det.predict(img)
+        st.image(disp)
 
+        # Proses analisis
+        with st.spinner("Menganalisis gambar..."):
+            r = det.predict(img)
 
-    # =================================================
-    # MENGAMBIL 3 TEBAKAN TERATAS
-    # =================================================
-
-    top3 = r["details"][0]["top3"]
-
-
-    # =================================================
-    # HASIL PREDIKSI DITERIMA
-    # =================================================
-
-    if r["accepted"]:
-
-        # Label asli dari model
-        original_label = r["label"]
-
-        # Label tampilan sesuai dataset
-        display_label = LABEL_DISPLAY.get(
-            original_label,
-            original_label.upper()
-        )
-
-        tanaman, kondisi = display_label.split(" - ", 1)
-
-        # Emoji sesuai jenis tanaman
-        emoji_tanaman = PLANT_EMOJI.get(
-            tanaman.upper(),
-            "🌿"
-        )
+        # Mengambil 3 tebakan teratas
+        top3 = r["details"][0]["top3"]
 
 
-        # =============================================
-        # WARNA KOTAK HASIL PREDIKSI
-        # =============================================
+        # =================================================
+        # HASIL PREDIKSI DITERIMA
+        # =================================================
 
-        if kondisi == "SEHAT":
-            warna_box = "#A5D6A7"
-            warna_border = "#1B5E20"
-            warna_text = "#123D16"
-        else:
-            warna_box = "#EF9A9A"
-            warna_border = "#B71C1C"
-            warna_text = "#7F0000"
+        if r["accepted"]:
 
+            # Label asli dari model
+            original_label = r["label"]
 
-        # =============================================
-        # KOTAK HASIL PREDIKSI
-        # =============================================
-
-        st.markdown(
-            f"""
-            <div style="
-                background-color: {warna_box};
-                border: 2px solid {warna_border};
-                border-radius: 12px;
-                padding: 18px;
-                margin-bottom: 15px;
-                color: {warna_text};
-            ">
-                <h3 style="
-                    margin: 0 0 12px 0;
-                    color: {warna_text};
-                ">
-                    {emoji_tanaman} {tanaman.upper()} — {kondisi}
-                </h3>
-
-                <div style="
-                    margin: 0;
-                    font-weight: 600;
-                    font-size: 16px;
-                    color: {warna_text};
-                ">
-                    Keyakinan Model: {r['confidence'] * 100:.1f}%
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-        st.divider()
-
-
-        # =============================================
-        # 3 TEBAKAN TERATAS
-        # =============================================
-
-        st.markdown("**3 Tebakan Teratas**")
-
-        for nama, p in top3:
-
-            # Mengubah nama sesuai label dataset
-            nama_tampilan = LABEL_DISPLAY.get(
-                nama,
-                nama.upper()
+            # Label tampilan sesuai dataset
+            display_label = LABEL_DISPLAY.get(
+                original_label,
+                original_label.upper()
             )
 
-            col1, col2 = st.columns([3, 1])
+            tanaman, kondisi = display_label.split(" - ", 1)
 
-            with col1:
-                st.write(nama_tampilan)
-
-            with col2:
-                st.markdown(
-                    f"<div style='text-align:right; "
-                    f"font-weight:600;'>{p * 100:.1f}%</div>",
-                    unsafe_allow_html=True
-                )
+            # Emoji tanaman
+            emoji_tanaman = PLANT_EMOJI.get(
+                tanaman.upper(),
+                "🌿"
+            )
 
 
-        # =============================================
-        # INFORMASI PENYAKIT
-        # =============================================
+            # =============================================
+            # MENENTUKAN WARNA HASIL
+            # =============================================
 
-        if kondisi in INFO:
+            if kondisi == "SEHAT":
+
+                warna_box = "healthy-box"
+
+            else:
+
+                warna_box = "disease-box"
+
+
+            # =============================================
+            # KOTAK HASIL PREDIKSI
+            # =============================================
+
+            st.markdown(
+                f"""
+                <div class="result-box {warna_box}">
+                    <h3>
+                        {emoji_tanaman} {tanaman.upper()} — {kondisi}
+                    </h3>
+                    <p>
+                        Keyakinan Model:
+                        {r['confidence'] * 100:.1f}%
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
             st.divider()
-            st.markdown("**Informasi Penyakit**")
-            st.write(INFO[kondisi])
 
 
-    # =================================================
-    # HASIL PREDIKSI DITOLAK
-    # =================================================
-
-    else:
-
-        st.warning(
-            "### Tidak Dikenali\n"
-            "Foto ini bukan daun cabai, tomat, atau kentang, "
-            "atau gambar terlalu tidak jelas. "
-            "Coba foto lebih dekat dengan latar polos."
-        )
-
-
-        # =============================================
-        # KOTAK 3 TEBAKAN TERATAS
-        # =============================================
-
-        with st.container(border=True):
+            # =============================================
+            # 3 TEBAKAN TERATAS
+            # =============================================
 
             st.markdown("**3 Tebakan Teratas**")
 
@@ -285,7 +274,79 @@ if f:
 
                 with col2:
                     st.markdown(
-                        f"<div style='text-align:right; "
-                        f"font-weight:600;'>{p * 100:.1f}%</div>",
+                        f"""
+                        <div style="
+                            text-align: right;
+                            font-weight: 600;
+                        ">
+                            {p * 100:.1f}%
+                        </div>
+                        """,
                         unsafe_allow_html=True
                     )
+
+
+            # =============================================
+            # INFORMASI PENYAKIT
+            # =============================================
+
+            if kondisi in INFO:
+
+                st.divider()
+
+                st.markdown("**Informasi Penyakit**")
+
+                st.write(INFO[kondisi])
+
+
+        # =================================================
+        # HASIL PREDIKSI DITOLAK
+        # =================================================
+
+        else:
+
+            st.warning(
+                "### Tidak Dikenali\n"
+                "Foto ini bukan daun cabai, tomat, atau kentang, "
+                "atau gambar terlalu tidak jelas. "
+                "Coba foto lebih dekat dengan latar polos."
+            )
+
+            # =============================================
+            # 3 TEBAKAN TERATAS
+            # =============================================
+
+            with st.container(border=True):
+
+                st.markdown("**3 Tebakan Teratas**")
+
+                for nama, p in top3:
+
+                    nama_tampilan = LABEL_DISPLAY.get(
+                        nama,
+                        nama.upper()
+                    )
+
+                    col1, col2 = st.columns([3, 1])
+
+                    with col1:
+                        st.write(nama_tampilan)
+
+                    with col2:
+                        st.markdown(
+                            f"""
+                            <div style="
+                                text-align: right;
+                                font-weight: 600;
+                            ">
+                                {p * 100:.1f}%
+                            </div>
+                            """,
+                            unsafe_allow_html=True
+                        )
+
+    except Exception as e:
+
+        st.error(
+            f"Terjadi kesalahan saat memproses gambar: {e}"
+        )
