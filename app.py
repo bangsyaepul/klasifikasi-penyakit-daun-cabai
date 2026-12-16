@@ -330,8 +330,6 @@ def process_prediction(uploaded_file):
             # Informasi penyakit
             if kondisi in INFO:
 
-                st.divider()
-
                 st.markdown("### Informasi Penyakit")
 
                 st.write(INFO[kondisi])
@@ -348,8 +346,6 @@ def process_prediction(uploaded_file):
                 "atau gambar terlalu tidak jelas. "
                 "Coba foto lebih dekat dengan latar polos."
             )
-
-            st.divider()
 
             show_top3(top3)
 
