@@ -1,0 +1,4 @@
+numpy
+Pillow
+ai-edge-litert
+# Jika gagal dipasang di server Anda, ganti baris ai-edge-litert dengan: tensorflow>=2.15

@@ -1,0 +1,18 @@
+{
+  "classes": [
+    "Cabai - Leaf Curl",
+    "Cabai - Sehat",
+    "Cabai - Yellow Virus",
+    "Kentang - Sehat",
+    "Tomat - Sehat",
+    "Tomat - TYLCV"
+  ],
+  "tflite_file": "model.tflite",
+  "ood_threshold": 116.59541320800781,
+  "softmax_threshold": 0.6,
+  "input_size": [
+    224,
+    224
+  ],
+  "input_note": "float32 RGB 0-255 (normalisasi ke [-1,1] sudah ada di dalam model)"
+}
