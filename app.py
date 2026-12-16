@@ -383,12 +383,8 @@ with tab_upload:
         key="uploaded_photo"
     )
 
-    if st.button(
-        "🔍 Analisis Foto",
-        key="analyze_upload",
-        use_container_width=True,
-        disabled=uploaded_file is None
-    ):
+    # Hasil langsung ditampilkan begitu foto dipilih (tanpa tombol)
+    if uploaded_file is not None:
 
         process_prediction(uploaded_file)
 
@@ -406,11 +402,7 @@ with tab_camera:
         key="camera_photo"
     )
 
-    if st.button(
-        "🔍 Analisis Foto Kamera",
-        key="analyze_camera",
-        use_container_width=True,
-        disabled=camera_file is None
-    ):
+    # Hasil langsung ditampilkan begitu foto diambil (tanpa tombol)
+    if camera_file is not None:
 
         process_prediction(camera_file)
