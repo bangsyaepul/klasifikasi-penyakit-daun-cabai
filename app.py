@@ -322,8 +322,6 @@ def process_prediction(uploaded_file):
                 confidence
             )
 
-            st.divider()
-
             # 3 tebakan teratas
             show_top3(top3)
 
