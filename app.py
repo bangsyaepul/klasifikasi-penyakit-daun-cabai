@@ -114,11 +114,15 @@ if f:
 
     st.image(disp)
 
-    # Analisis gambar
+    # Proses analisis
     with st.spinner("Menganalisis gambar..."):
         r = det.predict(img)
 
-    # Mengambil 3 tebakan teratas
+
+    # =================================================
+    # MENGAMBIL 3 TEBAKAN TERATAS
+    # =================================================
+
     top3 = r["details"][0]["top3"]
 
 
@@ -139,64 +143,24 @@ if f:
 
         tanaman, kondisi = display_label.split(" - ", 1)
 
-
         # =============================================
-        # MENENTUKAN WARNA KOTAK
-        # =============================================
-
-        if kondisi == "SEHAT":
-
-            warna_bg = "#DCFCE7"
-            warna_border = "#16A34A"
-            warna_text = "#166534"
-
-        else:
-
-            warna_bg = "#FEE2E2"
-            warna_border = "#DC2626"
-            warna_text = "#991B1B"
-
-
-        # =============================================
-        # KOTAK HASIL PREDIKSI
+        # SATU KOTAK HASIL PREDIKSI
         # =============================================
 
         with st.container(border=True):
 
+            # Hasil prediksi
             st.markdown(
-                f"""
-                <div style="
-                    background-color: {warna_bg};
-                    border: 2px solid {warna_border};
-                    border-radius: 12px;
-                    padding: 16px;
-                    margin-bottom: 12px;
-                ">
-                    <div style="
-                        color: {warna_text};
-                        font-size: 21px;
-                        font-weight: 700;
-                        line-height: 1.5;
-                    ">
-                        🌿 {tanaman.upper()} — {kondisi}
-                    </div>
+                f"### 🌿 {tanaman.upper()} — {kondisi}"
+            )
 
-                    <div style="
-                        color: {warna_text};
-                        font-size: 18px;
-                        font-weight: 700;
-                        margin-top: 8px;
-                    ">
-                        Keyakinan Model:
-                        {r['confidence'] * 100:.1f}%
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True
+            # Persentase keyakinan model
+            st.markdown(
+                f"**Keyakinan Model: "
+                f"{r['confidence'] * 100:.1f}%**"
             )
 
             st.divider()
-
 
             # =========================================
             # 3 TEBAKAN TERATAS
@@ -206,6 +170,7 @@ if f:
 
             for nama, p in top3:
 
+                # Mengubah nama sesuai label dataset
                 nama_tampilan = LABEL_DISPLAY.get(
                     nama,
                     nama.upper()
@@ -218,28 +183,18 @@ if f:
 
                 with col2:
                     st.markdown(
-                        f"""
-                        <div style="
-                            text-align: right;
-                            font-weight: 600;
-                        ">
-                            {p * 100:.1f}%
-                        </div>
-                        """,
+                        f"<div style='text-align:right; "
+                        f"font-weight:600;'>{p * 100:.1f}%</div>",
                         unsafe_allow_html=True
                     )
-
 
             # =========================================
             # INFORMASI PENYAKIT
             # =========================================
 
             if kondisi in INFO:
-
                 st.divider()
-
                 st.markdown("**Informasi Penyakit**")
-
                 st.write(INFO[kondisi])
 
 
@@ -278,13 +233,7 @@ if f:
 
                 with col2:
                     st.markdown(
-                        f"""
-                        <div style="
-                            text-align: right;
-                            font-weight: 600;
-                        ">
-                            {p * 100:.1f}%
-                        </div>
-                        """,
+                        f"<div style='text-align:right; "
+                        f"font-weight:600;'>{p * 100:.1f}%</div>",
                         unsafe_allow_html=True
                     )
