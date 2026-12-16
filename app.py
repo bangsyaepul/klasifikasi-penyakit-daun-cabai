@@ -196,14 +196,14 @@ if f:
                     {emoji_tanaman} {tanaman.upper()} — {kondisi}
                 </h3>
 
-                <p style="
+                <div style="
                     margin: 0;
                     font-weight: 600;
                     font-size: 16px;
                     color: {warna_text};
                 ">
                     Keyakinan Model: {r['confidence'] * 100:.1f}%
-                </p>
+                </div>
             </div>
             """,
             unsafe_allow_html=True
