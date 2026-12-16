@@ -160,59 +160,93 @@ if f:
             "🌿"
         )
 
+
         # =============================================
-        # SATU KOTAK HASIL PREDIKSI
+        # WARNA KOTAK HASIL PREDIKSI
         # =============================================
 
-        with st.container(border=True):
+        if kondisi == "SEHAT":
+            warna_box = "#A5D6A7"
+            warna_border = "#1B5E20"
+            warna_text = "#123D16"
+        else:
+            warna_box = "#EF9A9A"
+            warna_border = "#B71C1C"
+            warna_text = "#7F0000"
 
-            # Hasil prediksi dengan emoji tanaman
-            st.markdown(
-                f"### {emoji_tanaman} {tanaman.upper()} — {kondisi}"
+
+        # =============================================
+        # KOTAK HASIL PREDIKSI
+        # =============================================
+
+        st.markdown(
+            f"""
+            <div style="
+                background-color: {warna_box};
+                border: 2px solid {warna_border};
+                border-radius: 12px;
+                padding: 18px;
+                margin-bottom: 15px;
+                color: {warna_text};
+            ">
+                <h3 style="
+                    margin: 0 0 12px 0;
+                    color: {warna_text};
+                ">
+                    {emoji_tanaman} {tanaman.upper()} — {kondisi}
+                </h3>
+
+                <p style="
+                    margin: 0;
+                    font-weight: 600;
+                    font-size: 16px;
+                    color: {warna_text};
+                ">
+                    Keyakinan Model: {r['confidence'] * 100:.1f}%
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+        st.divider()
+
+
+        # =============================================
+        # 3 TEBAKAN TERATAS
+        # =============================================
+
+        st.markdown("**3 Tebakan Teratas**")
+
+        for nama, p in top3:
+
+            # Mengubah nama sesuai label dataset
+            nama_tampilan = LABEL_DISPLAY.get(
+                nama,
+                nama.upper()
             )
 
-            # Persentase keyakinan model
-            st.markdown(
-                f"**Keyakinan Model: "
-                f"{r['confidence'] * 100:.1f}%**"
-            )
+            col1, col2 = st.columns([3, 1])
 
-            st.divider()
+            with col1:
+                st.write(nama_tampilan)
 
-            # =========================================
-            # 3 TEBAKAN TERATAS
-            # =========================================
-
-            st.markdown("**3 Tebakan Teratas**")
-
-            for nama, p in top3:
-
-                # Mengubah nama sesuai label dataset
-                nama_tampilan = LABEL_DISPLAY.get(
-                    nama,
-                    nama.upper()
+            with col2:
+                st.markdown(
+                    f"<div style='text-align:right; "
+                    f"font-weight:600;'>{p * 100:.1f}%</div>",
+                    unsafe_allow_html=True
                 )
 
-                col1, col2 = st.columns([3, 1])
 
-                with col1:
-                    st.write(nama_tampilan)
+        # =============================================
+        # INFORMASI PENYAKIT
+        # =============================================
 
-                with col2:
-                    st.markdown(
-                        f"<div style='text-align:right; "
-                        f"font-weight:600;'>{p * 100:.1f}%</div>",
-                        unsafe_allow_html=True
-                    )
-
-            # =========================================
-            # INFORMASI PENYAKIT
-            # =========================================
-
-            if kondisi in INFO:
-                st.divider()
-                st.markdown("**Informasi Penyakit**")
-                st.write(INFO[kondisi])
+        if kondisi in INFO:
+            st.divider()
+            st.markdown("**Informasi Penyakit**")
+            st.write(INFO[kondisi])
 
 
     # =================================================
@@ -227,6 +261,7 @@ if f:
             "atau gambar terlalu tidak jelas. "
             "Coba foto lebih dekat dengan latar polos."
         )
+
 
         # =============================================
         # KOTAK 3 TEBAKAN TERATAS
