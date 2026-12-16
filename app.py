@@ -1,5 +1,6 @@
 
 import os
+import io
 import html
 import streamlit as st
 from PIL import Image, ImageOps
@@ -31,81 +32,31 @@ st.caption(
 st.markdown("""
 <style>
 
-/* BOX HASIL PREDIKSI */
-
-.result-box {
+/* Gambar */
+[data-testid="stImage"] img {
     width: 100%;
-    box-sizing: border-box;
-    padding: 18px;
+    height: auto;
     border-radius: 12px;
-    border: 2px solid;
-    margin: 12px 0 16px 0;
-    overflow-wrap: anywhere;
 }
 
-.result-box h3 {
-    margin: 0 0 12px 0;
-    font-size: clamp(17px, 4vw, 23px);
-    line-height: 1.4;
-    font-weight: 750;
-}
-
-.result-box p {
-    margin: 0;
-    font-size: clamp(14px, 3vw, 17px);
-    line-height: 1.5;
-    font-weight: 600;
-}
-
-.healthy-box {
-    background-color: #A5D6A7;
-    border-color: #1B5E20;
-    color: #123D16;
-}
-
-.healthy-box h3,
-.healthy-box p {
-    color: #123D16 !important;
-}
-
-.disease-box {
-    background-color: #EF9A9A;
-    border-color: #B71C1C;
-    color: #7F0000;
-}
-
-.disease-box h3,
-.disease-box p {
-    color: #7F0000 !important;
-}
-
-
-/* 3 TEBAKAN TERATAS */
-
-.top3-container {
-    width: 100%;
-    box-sizing: border-box;
-    margin-top: 12px;
-}
-
-.top3-item {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: space-between !important;
+/* Baris 3 tebakan */
+.top3-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
     width: 100%;
     box-sizing: border-box;
-    padding: 13px 14px;
+    padding: 13px 12px;
     margin-bottom: 9px;
-    border: 1px solid rgba(128,128,128,0.30);
+    border: 1px solid rgba(128,128,128,0.35);
     border-radius: 10px;
-    background-color: rgba(128,128,128,0.06);
+    background: rgba(128,128,128,0.06);
 }
 
 .top3-name {
-    display: block;
     flex: 1 1 auto;
     min-width: 0;
     font-size: 14px;
@@ -116,44 +67,35 @@ st.markdown("""
 }
 
 .top3-percent {
-    display: block;
-    flex: 0 0 auto;
-    min-width: 65px;
+    flex: 0 0 65px;
     font-size: 14px;
     font-weight: 750;
     text-align: right;
     white-space: nowrap;
 }
 
-
-/* RESPONSIVE HP */
-
 @media screen and (max-width: 600px) {
 
-    .result-box {
-        padding: 14px;
-    }
-
-    .top3-item {
+    .top3-row {
         display: flex !important;
         flex-direction: row !important;
         flex-wrap: nowrap !important;
-        align-items: center !important;
         justify-content: space-between !important;
+        align-items: center !important;
         padding: 12px 10px;
         gap: 8px;
     }
 
     .top3-name {
-        flex: 1 1 auto;
-        min-width: 0;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
         font-size: 13px;
     }
 
     .top3-percent {
-        flex: 0 0 auto;
-        min-width: 60px;
+        flex: 0 0 60px !important;
         font-size: 13px;
+        text-align: right;
     }
 
 }
@@ -225,6 +167,18 @@ def format_label(label):
 
 
 # =====================================================
+# LOAD MODEL
+# =====================================================
+
+@st.cache_resource
+def load_model():
+
+    root = os.path.dirname(os.path.abspath(__file__))
+
+    return Detector(root)
+
+
+# =====================================================
 # FUNGSI 3 TEBAKAN TERATAS
 # =====================================================
 
@@ -233,10 +187,10 @@ def show_top3(top3):
     st.markdown("### 3 Tebakan Teratas")
 
     if not isinstance(top3, (list, tuple)) or len(top3) == 0:
-        st.info("Data tebakan belum tersedia.")
-        return
 
-    items_html = []
+        st.info("Data tebakan tidak tersedia.")
+
+        return
 
     for item in top3[:3]:
 
@@ -245,76 +199,112 @@ def show_top3(top3):
             if not isinstance(item, (list, tuple)) or len(item) != 2:
                 continue
 
-            nama, probabilitas = item
+            nama = format_label(item[0])
 
-            nama = html.escape(format_label(nama))
-            probabilitas = float(probabilitas)
+            probabilitas = float(item[1])
 
             if not 0 <= probabilitas <= 1:
                 continue
 
             persentase = probabilitas * 100
 
-            items_html.append(
+            nama_aman = html.escape(nama)
+
+            # Nama dan persentase dalam satu baris
+            st.markdown(
                 f"""
-                <div class="top3-item">
+                <div class="top3-row">
                     <div class="top3-name">
-                        {nama}
+                        {nama_aman}
                     </div>
 
                     <div class="top3-percent">
                         {persentase:.1f}%
                     </div>
                 </div>
-                """
+                """,
+                unsafe_allow_html=True
             )
 
         except (ValueError, TypeError, IndexError):
+
             continue
 
-    if not items_html:
-        st.info("Data tebakan tidak valid.")
-        return
-
-    st.markdown(
-        '<div class="top3-container">'
-        + "".join(items_html)
-        + '</div>',
-        unsafe_allow_html=True
-    )
-
 
 # =====================================================
-# LOAD MODEL
+# FUNGSI BOX HASIL PREDIKSI
 # =====================================================
 
-@st.cache_resource
-def load():
+def show_result(label, confidence):
 
-    return Detector(
-        os.path.dirname(os.path.abspath(__file__))
+    display_label = format_label(label)
+
+    if " - " not in display_label:
+
+        raise ValueError(
+            f"Format label tidak sesuai: {display_label}"
+        )
+
+    tanaman, kondisi = display_label.split(" - ", 1)
+
+    emoji = PLANT_EMOJI.get(
+        tanaman.upper(),
+        "🌿"
     )
 
+    confidence = float(confidence)
 
-det = load()
+    if not 0 <= confidence <= 1:
+
+        raise ValueError(
+            "Nilai confidence tidak valid."
+        )
+
+    pesan = (
+        f"### {emoji} {tanaman.upper()} — {kondisi}\n\n"
+        f"**Keyakinan Model: {confidence * 100:.1f}%**"
+    )
+
+    # Menggunakan komponen bawaan Streamlit
+    if kondisi == "SEHAT":
+
+        st.success(pesan)
+
+    else:
+
+        st.error(pesan)
+
+    return kondisi
 
 
 # =====================================================
 # FUNGSI PROSES PREDIKSI
 # =====================================================
 
-def process_prediction(f):
+def process_prediction(uploaded_file):
 
     try:
 
-        # Membaca gambar
-        img = Image.open(f)
+        # Memastikan file dapat dibaca
+        image_bytes = uploaded_file.getvalue()
 
-        # Memperbaiki orientasi gambar
-        img = ImageOps.exif_transpose(img).copy()
+        if not image_bytes:
+
+            st.error("File gambar kosong.")
+
+            return
+
+        # Membaca gambar
+        img = Image.open(
+            io.BytesIO(image_bytes)
+        )
+
+        # Memperbaiki orientasi dan format gambar
+        img = ImageOps.exif_transpose(img).convert("RGB")
 
         # Menampilkan gambar
         disp = img.copy()
+
         disp.thumbnail((800, 800))
 
         st.image(
@@ -322,90 +312,71 @@ def process_prediction(f):
             use_container_width=True
         )
 
+        # Load model
+        det = load_model()
+
         # Analisis gambar
         with st.spinner("Menganalisis gambar..."):
 
             r = det.predict(img)
 
+        # Memastikan hasil prediksi berbentuk dictionary
         if not isinstance(r, dict):
+
             raise ValueError(
-                "Format hasil prediksi tidak valid."
+                "Hasil prediksi tidak valid."
             )
 
-        # Mengambil detail prediksi
-        details = r.get("details")
+        # =================================================
+        # MEMBACA STRUKTUR predict.py
+        # =================================================
+
+        accepted = bool(r.get("accepted", False))
+
+        details = r.get("details", [])
 
         if not isinstance(details, (list, tuple)) or not details:
+
             raise ValueError(
-                "Detail hasil prediksi tidak tersedia."
+                "Detail prediksi tidak ditemukan."
             )
 
-        top3 = details[0].get("top3", [])
+        detail = details[0]
+
+        if not isinstance(detail, dict):
+
+            raise ValueError(
+                "Format detail prediksi tidak valid."
+            )
+
+        # Top 3 berada di dalam details[0]
+        top3 = detail.get("top3", [])
 
         # =================================================
         # PREDIKSI DITERIMA
         # =================================================
 
-        if r.get("accepted", False):
+        if accepted:
 
-            original_label = r.get("label")
+            label = r.get("label")
 
-            if not original_label:
+            confidence = r.get("confidence")
+
+            if not label:
+
                 raise ValueError(
                     "Label prediksi tidak tersedia."
                 )
 
-            display_label = format_label(original_label)
-
-            if " - " not in display_label:
-                raise ValueError(
-                    f"Format label tidak sesuai: {display_label}"
-                )
-
-            tanaman, kondisi = display_label.split(" - ", 1)
-
-            emoji = PLANT_EMOJI.get(
-                tanaman.upper(),
-                "🌿"
-            )
-
-            confidence = float(r.get("confidence", 0))
-
-            if not 0 <= confidence <= 1:
-                raise ValueError(
-                    "Nilai confidence tidak valid."
-                )
-
-            # Menentukan warna box
-            if kondisi == "SEHAT":
-
-                warna_box = "healthy-box"
-
-            else:
-
-                warna_box = "disease-box"
-
-            # Box hasil prediksi
-            st.markdown(
-                f"""
-                <div class="result-box {warna_box}">
-                    <h3>
-                        {emoji} {html.escape(tanaman.upper())}
-                        — {html.escape(kondisi)}
-                    </h3>
-
-                    <p>
-                        Keyakinan Model:
-                        {confidence * 100:.1f}%
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True
+            # Menampilkan box hasil
+            kondisi = show_result(
+                label,
+                confidence
             )
 
             st.divider()
 
-            # 3 tebakan teratas
+            # Menampilkan 3 tebakan teratas
             show_top3(top3)
 
             # Informasi penyakit
@@ -442,7 +413,7 @@ def process_prediction(f):
 
 
 # =====================================================
-# TAB INPUT FOTO
+# TAB INPUT
 # =====================================================
 
 tab_upload, tab_camera = st.tabs(
