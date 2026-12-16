@@ -186,7 +186,7 @@ def show_result(label, confidence):
 
 def show_top3(top3):
 
-    st.markdown("### 3 Tebakan Teratas")
+    st.markdown("### Tebakan Teratas")
 
     if not isinstance(top3, (list, tuple)) or len(top3) == 0:
         st.info("Data tebakan tidak tersedia.")
