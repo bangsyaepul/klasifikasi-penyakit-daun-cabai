@@ -13,12 +13,12 @@ from predict import Detector
 # =====================================================
 
 st.set_page_config(
-    page_title="Deteksi Penyakit Daun",
-    page_icon="🌿",
+    page_title="Deteksi Penyakit Daun Cabai",
+    page_icon="🌶️",
     layout="centered"
 )
 
-st.title("🌿 Deteksi Daun Cabai, Tomat, dan Kentang")
+st.title("🌶️ Deteksi Penyakit Daun Cabai")
 
 st.caption(
     "Foto satu daun dengan latar polos dan cahaya cukup "
