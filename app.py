@@ -1,4 +1,6 @@
-# app.py - demo web. Jalankan:  streamlit run app.py
+
+# app.py - demo web. Jalankan: streamlit run app.py
+
 import os
 import streamlit as st
 from PIL import Image, ImageOps
@@ -21,29 +23,54 @@ def load():
 
 
 det = load()
+
 tab_cam, tab_up = st.tabs(["📷 Kamera", "🖼️ Unggah foto"])
+
 with tab_cam:
     shot = st.camera_input("Arahkan kamera ke daun, lalu ambil foto")
+
 with tab_up:
     upl = st.file_uploader("Pilih foto daun", type=["jpg", "jpeg", "png"])
 
 f = shot or upl
+
 if f:
     img = Image.open(f)
     disp = ImageOps.exif_transpose(img).copy()
     disp.thumbnail((800, 800))
+
     st.image(disp)
+
     with st.spinner("Menganalisis..."):
         r = det.predict(img)
+
     if r["accepted"]:
         tanaman, kondisi = r["label"].split(" - ", 1)
-        msg = f"### {tanaman.upper()} — {kondisi.upper()}\nKeyakinan {r['confidence']*100:.1f}%"
+
+        msg = (
+            f"### {tanaman.upper()} — {kondisi.upper()}\n"
+            f"Keyakinan {r['confidence']*100:.1f}%"
+        )
+
         (st.success if kondisi == "Sehat" else st.error)(msg)
+
+        # 3 tebakan teratas berada di bawah persentase keyakinan
+        with st.expander("Detail (3 tebakan teratas)"):
+            for nama, p in r["details"][0]["top3"]:
+                st.write(f"{nama}: {p*100:.1f}%")
+                st.progress(min(max(p, 0.0), 1.0))
+
         if kondisi in INFO:
             st.info(INFO[kondisi])
+
     else:
-        st.warning("### Tidak dikenali\nFoto ini bukan daun cabai, tomat, atau kentang, atau terlalu tidak jelas. Coba foto lebih dekat dengan latar polos.")
-    with st.expander("Detail (3 tebakan teratas)"):
-        for nama, p in r["details"][0]["top3"]:
-            st.write(f"{nama}: {p*100:.1f}%")
-            st.progress(min(max(p, 0.0), 1.0))
+        st.warning(
+            "### Tidak dikenali\n"
+            "Foto ini bukan daun cabai, tomat, atau kentang, "
+            "atau terlalu tidak jelas. Coba foto lebih dekat dengan latar polos."
+        )
+
+        with st.expander("Detail (3 tebakan teratas)"):
+            for nama, p in r["details"][0]["top3"]:
+                st.write(f"{nama}: {p*100:.1f}%")
+                st.progress(min(max(p, 0.0), 1.0))
