@@ -27,16 +27,12 @@ st.caption(
 
 
 # =====================================================
-# CSS KOTAK HASIL DAN RESPONSIVE
+# CSS KOTAK HASIL PREDIKSI
 # =====================================================
 
 st.markdown(
     """
     <style>
-
-    /* =============================================
-       KOTAK HASIL PREDIKSI
-    ============================================= */
 
     .result-box {
         padding: 18px;
@@ -59,11 +55,7 @@ st.markdown(
         font-weight: 600;
     }
 
-
-    /* =============================================
-       WARNA HASIL SEHAT
-    ============================================= */
-
+    /* Warna hasil sehat */
     .healthy-box {
         background-color: #A5D6A7;
         border-color: #1B5E20;
@@ -75,11 +67,7 @@ st.markdown(
         color: #123D16 !important;
     }
 
-
-    /* =============================================
-       WARNA HASIL PENYAKIT
-    ============================================= */
-
+    /* Warna hasil penyakit */
     .disease-box {
         background-color: #EF9A9A;
         border-color: #B71C1C;
@@ -91,67 +79,7 @@ st.markdown(
         color: #7F0000 !important;
     }
 
-
-    /* =============================================
-       JUDUL 3 TEBAKAN TERATAS
-    ============================================= */
-
-    .prediction-title {
-        font-size: 16px;
-        font-weight: 600;
-        margin-top: 20px;
-        margin-bottom: 20px;
-    }
-
-
-    /* =============================================
-       BARIS PERSENTASE RESPONSIVE
-    ============================================= */
-
-    .prediction-row {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-
-        width: 100%;
-        gap: 12px;
-        box-sizing: border-box;
-
-        margin-bottom: 20px;
-    }
-
-    /* Nama kelas di sebelah kiri */
-    .prediction-name {
-        flex: 1;
-        min-width: 0;
-
-        font-size: 16px;
-        line-height: 1.5;
-
-        overflow-wrap: anywhere;
-        word-break: normal;
-    }
-
-    /* Persentase di sebelah kanan */
-    .prediction-percent {
-        flex: 0 0 75px;
-        width: 75px;
-        min-width: 75px;
-
-        text-align: right;
-        white-space: nowrap;
-
-        font-size: 16px;
-        font-weight: 600;
-        line-height: 1.5;
-    }
-
-
-    /* =============================================
-       PENYESUAIAN LAYAR HP
-    ============================================= */
-
+    /* Penyesuaian kotak hasil untuk HP */
     @media screen and (max-width: 480px) {
 
         .result-box {
@@ -163,27 +91,6 @@ st.markdown(
         }
 
         .result-box .confidence {
-            font-size: 15px;
-        }
-
-        .prediction-title {
-            font-size: 15px;
-        }
-
-        .prediction-row {
-            gap: 8px;
-            margin-bottom: 18px;
-        }
-
-        .prediction-name {
-            font-size: 15px;
-        }
-
-        .prediction-percent {
-            flex-basis: 70px;
-            width: 70px;
-            min-width: 70px;
-
             font-size: 15px;
         }
     }
@@ -231,6 +138,65 @@ def load():
 
 
 det = load()
+
+
+# =====================================================
+# FUNGSI 3 TEBAKAN TERATAS
+# =====================================================
+
+def tampilkan_top3(top3):
+
+    st.markdown("**3 Tebakan Teratas**")
+
+    for nama, p in top3:
+
+        nama_tampilan = LABEL_DISPLAY.get(
+            nama,
+            nama.upper()
+        )
+
+        # Nama dan persentase dalam satu baris
+        # Menggunakan inline CSS agar responsif
+
+        st.markdown(
+            f"""
+            <div style="
+                display: flex;
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                width: 100%;
+                gap: 10px;
+                margin-bottom: 20px;
+                box-sizing: border-box;
+            ">
+
+                <span style="
+                    flex: 1;
+                    min-width: 0;
+                    font-size: 16px;
+                    line-height: 1.5;
+                    overflow-wrap: anywhere;
+                ">
+                    {nama_tampilan}
+                </span>
+
+                <span style="
+                    flex-shrink: 0;
+                    width: 65px;
+                    text-align: right;
+                    white-space: nowrap;
+                    font-size: 16px;
+                    font-weight: 600;
+                    line-height: 1.5;
+                ">
+                    {p * 100:.1f}%
+                </span>
+
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
 
 # =====================================================
@@ -305,7 +271,7 @@ if f is not None:
 
             tanaman, kondisi = display_label.split(" - ", 1)
 
-            # Emoji tanaman
+            # Emoji sesuai jenis tanaman
             emoji_tanaman = PLANT_EMOJI.get(
                 tanaman.upper(),
                 "🌿"
@@ -332,6 +298,7 @@ if f is not None:
             st.markdown(
                 f"""
                 <div class="result-box {warna_box}">
+
                     <h3>
                         {emoji_tanaman} {tanaman.upper()} — {kondisi}
                     </h3>
@@ -340,6 +307,7 @@ if f is not None:
                         Keyakinan Model:
                         {r['confidence'] * 100:.1f}%
                     </div>
+
                 </div>
                 """,
                 unsafe_allow_html=True
@@ -350,38 +318,8 @@ if f is not None:
             # 3 TEBAKAN TERATAS
             # =============================================
 
-            st.markdown(
-                '<div class="prediction-title">'
-                '3 Tebakan Teratas'
-                '</div>',
-                unsafe_allow_html=True
-            )
-
-            for nama, p in top3:
-
-                # Mengubah nama sesuai label dataset
-                nama_tampilan = LABEL_DISPLAY.get(
-                    nama,
-                    nama.upper()
-                )
-
-                # Nama dan persentase dalam satu baris
-                st.markdown(
-                    f"""
-                    <div class="prediction-row">
-
-                        <div class="prediction-name">
-                            {nama_tampilan}
-                        </div>
-
-                        <div class="prediction-percent">
-                            {p * 100:.1f}%
-                        </div>
-
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
+            # Tanpa garis pemisah
+            tampilkan_top3(top3)
 
 
         # =================================================
@@ -402,33 +340,7 @@ if f is not None:
             # 3 TEBAKAN TERATAS
             # =============================================
 
-            with st.container(border=True):
-
-                st.markdown("**3 Tebakan Teratas**")
-
-                for nama, p in top3:
-
-                    nama_tampilan = LABEL_DISPLAY.get(
-                        nama,
-                        nama.upper()
-                    )
-
-                    st.markdown(
-                        f"""
-                        <div class="prediction-row">
-
-                            <div class="prediction-name">
-                                {nama_tampilan}
-                            </div>
-
-                            <div class="prediction-percent">
-                                {p * 100:.1f}%
-                            </div>
-
-                        </div>
-                        """,
-                        unsafe_allow_html=True
-                    )
+            tampilkan_top3(top3)
 
 
     except Exception as e:
