@@ -128,7 +128,7 @@ if f:
 
     if r["accepted"]:
 
-        # Label asli model
+        # Label asli dari model
         original_label = r["label"]
 
         # Label tampilan sesuai dataset
@@ -138,6 +138,7 @@ if f:
         )
 
         tanaman, kondisi = display_label.split(" - ", 1)
+
 
         # =============================================
         # MENENTUKAN WARNA KOTAK
@@ -168,21 +169,23 @@ if f:
                     background-color: {warna_bg};
                     border: 2px solid {warna_border};
                     border-radius: 12px;
-                    padding: 18px;
-                    color: {warna_text};
-                    margin-bottom: 15px;
+                    padding: 16px;
+                    margin-bottom: 12px;
                 ">
-                    <h3 style="
+                    <div style="
                         color: {warna_text};
-                        margin: 0 0 10px 0;
+                        font-size: 21px;
+                        font-weight: 700;
+                        line-height: 1.5;
                     ">
                         🌿 {tanaman.upper()} — {kondisi}
-                    </h3>
+                    </div>
 
                     <div style="
+                        color: {warna_text};
                         font-size: 18px;
                         font-weight: 700;
-                        color: {warna_text};
+                        margin-top: 8px;
                     ">
                         Keyakinan Model:
                         {r['confidence'] * 100:.1f}%
@@ -193,6 +196,7 @@ if f:
             )
 
             st.divider()
+
 
             # =========================================
             # 3 TEBAKAN TERATAS
@@ -224,6 +228,7 @@ if f:
                         """,
                         unsafe_allow_html=True
                     )
+
 
             # =========================================
             # INFORMASI PENYAKIT
