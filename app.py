@@ -345,8 +345,6 @@ if f is not None:
                 unsafe_allow_html=True
             )
 
-            st.divider()
-
             # 3 tebakan teratas
             show_top3(top3)
 
