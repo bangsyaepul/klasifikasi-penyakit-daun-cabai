@@ -32,99 +32,37 @@ st.caption(
 st.markdown("""
 <style>
 
-/* =========================================
-   BOX 3 TEBAKAN TERATAS
-========================================= */
+/* BOX HASIL PREDIKSI */
 
-.top3-list {
+[data-testid="stAlert"] {
     width: 100%;
     box-sizing: border-box;
-}
-
-.top3-row {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-
-    width: 100% !important;
-    box-sizing: border-box;
-
-    gap: 8px;
-    padding: 13px 12px;
-    margin-bottom: 9px;
-
-    border: 1px solid rgba(128,128,128,0.30);
-    border-radius: 10px;
-    background: rgba(128,128,128,0.06);
-}
-
-.top3-name {
-    flex: 1 1 0% !important;
-    min-width: 0 !important;
-
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.4;
-
-    text-align: left;
     overflow-wrap: anywhere;
 }
 
-.top3-percent {
-    flex: 0 0 65px !important;
-    width: 65px !important;
-    min-width: 65px !important;
-
-    font-size: 14px;
-    font-weight: 750;
-
-    text-align: right;
-    white-space: nowrap;
+[data-testid="stAlert"] p {
+    line-height: 1.5;
+    font-size: clamp(14px, 3vw, 17px);
 }
 
-/* =========================================
-   RESPONSIVE HP
-========================================= */
 
-@media screen and (max-width: 600px) {
-
-    .top3-row {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-
-        width: 100% !important;
-        padding: 12px 10px;
-        gap: 6px;
-    }
-
-    .top3-name {
-        flex: 1 1 0% !important;
-        min-width: 0 !important;
-        font-size: 13px !important;
-    }
-
-    .top3-percent {
-        flex: 0 0 60px !important;
-        width: 60px !important;
-        min-width: 60px !important;
-        font-size: 13px !important;
-    }
-
-}
-
-/* =========================================
-   GAMBAR RESPONSIVE
-========================================= */
+/* GAMBAR */
 
 [data-testid="stImage"] img {
     width: 100%;
     height: auto;
     border-radius: 12px;
+}
+
+
+/* RESPONSIVE HP */
+
+@media screen and (max-width: 600px) {
+
+    [data-testid="stAlert"] {
+        padding: 12px;
+    }
+
 }
 
 </style>
@@ -180,7 +118,7 @@ INFO = {
 
 
 # =====================================================
-# FUNGSI FORMAT LABEL
+# FORMAT LABEL
 # =====================================================
 
 def format_label(label):
@@ -255,18 +193,18 @@ def show_top3(top3):
         st.info("Data tebakan tidak tersedia.")
         return
 
-    rows = []
+    jumlah = 0
 
     for item in top3[:3]:
 
         try:
 
-            # Format dari predict.py:
-            # ("Cabai - Yellow Virus", 1.0)
+            if not isinstance(item, (list, tuple)) or len(item) != 2:
+                continue
 
             nama, probabilitas = item
 
-            nama = format_label(nama)
+            nama = html.escape(format_label(nama))
             probabilitas = float(probabilitas)
 
             if not 0 <= probabilitas <= 1:
@@ -274,44 +212,72 @@ def show_top3(top3):
 
             persentase = probabilitas * 100
 
-            rows.append(
-                f"""
-                <div class="top3-row">
-                    <div class="top3-name">
-                        {html.escape(nama)}
-                    </div>
-                    <div class="top3-percent">
-                        {persentase:.1f}%
-                    </div>
-                </div>
-                """
+            # Satu baris HTML untuk setiap prediksi
+            row_html = f"""
+            <div style="
+                display:flex;
+                flex-direction:row;
+                flex-wrap:nowrap;
+                align-items:center;
+                justify-content:space-between;
+                width:100%;
+                box-sizing:border-box;
+                padding:12px 10px;
+                margin-bottom:8px;
+                gap:8px;
+                border:1px solid rgba(128,128,128,0.35);
+                border-radius:10px;
+                background:rgba(128,128,128,0.06);
+            ">
+                <span style="
+                    flex:1 1 0%;
+                    min-width:0;
+                    text-align:left;
+                    font-size:14px;
+                    font-weight:600;
+                    line-height:1.4;
+                    overflow-wrap:anywhere;
+                ">
+                    {nama}
+                </span>
+
+                <span style="
+                    flex:0 0 60px;
+                    width:60px;
+                    text-align:right;
+                    white-space:nowrap;
+                    font-size:14px;
+                    font-weight:700;
+                ">
+                    {persentase:.1f}%
+                </span>
+            </div>
+            """
+
+            st.markdown(
+                row_html,
+                unsafe_allow_html=True
             )
 
+            jumlah += 1
+
         except (ValueError, TypeError, IndexError):
+
             continue
 
-    if not rows:
+    if jumlah == 0:
         st.info("Data tebakan tidak valid.")
-        return
-
-    # Render seluruh daftar dalam satu elemen HTML
-    st.markdown(
-        '<div class="top3-list">'
-        + "".join(rows)
-        + '</div>',
-        unsafe_allow_html=True
-    )
 
 
 # =====================================================
-# PROSES GAMBAR DAN PREDIKSI
+# PROSES PREDIKSI
 # =====================================================
 
 def process_prediction(uploaded_file):
 
     try:
 
-        # Membaca gambar
+        # Membaca file gambar
         image_bytes = uploaded_file.getvalue()
 
         if not image_bytes:
@@ -322,6 +288,7 @@ def process_prediction(uploaded_file):
             io.BytesIO(image_bytes)
         )
 
+        # Memperbaiki orientasi gambar
         img = ImageOps.exif_transpose(img).convert("RGB")
 
         # Menampilkan gambar
@@ -334,14 +301,14 @@ def process_prediction(uploaded_file):
         )
 
         # Memuat model
-        det = load_model()
+        detector = load_model()
 
-        # Prediksi
+        # Analisis gambar
         with st.spinner("Menganalisis gambar..."):
-            result = det.predict(img)
+            result = detector.predict(img)
 
         if not isinstance(result, dict):
-            raise ValueError("Hasil model tidak valid.")
+            raise ValueError("Hasil prediksi tidak valid.")
 
         # =================================================
         # MEMBACA STRUKTUR predict.py
@@ -359,9 +326,7 @@ def process_prediction(uploaded_file):
         if not isinstance(detail, dict):
             raise ValueError("Format detail prediksi tidak valid.")
 
-        # PENTING:
-        # top3 berada di dalam details[0], bukan result langsung.
-
+        # top3 berada di details[0]
         top3 = detail.get("top3", [])
 
         # =================================================
@@ -384,7 +349,7 @@ def process_prediction(uploaded_file):
 
             st.divider()
 
-            # Tiga tebakan teratas
+            # 3 tebakan teratas
             show_top3(top3)
 
             # Informasi penyakit
