@@ -151,7 +151,7 @@ if f:
 
             # Hasil prediksi
             st.markdown(
-                f"### 🌿 {tanaman.upper()} — {kondisi}"
+                f"### TERDETEKSI SEBAGAI {tanaman.upper()} — {kondisi}"
             )
 
             # Persentase keyakinan model
