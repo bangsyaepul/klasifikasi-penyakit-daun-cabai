@@ -22,9 +22,7 @@ st.title("🌶️ Deteksi Penyakit Daun Cabai")
 st.caption(
     "Foto satu daun dengan latar polos dan cahaya cukup "
     "untuk hasil terbaik."
-) 1.saat sy coba menggunakan handphone persentase utk 3 tebakan teratas nya tidak rapih kemungkinan karena belum responsive. perbaiki masalah tersebut 2. hilangkan informasi penyakitnya
-
-
+) 
 # =====================================================
 # CSS KOTAK HASIL PREDIKSI
 # =====================================================
