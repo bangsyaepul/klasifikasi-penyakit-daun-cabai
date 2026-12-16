@@ -45,7 +45,7 @@ st.markdown(
         font-size: 22px;
     }
 
-    .result-box p {
+    .result-box .confidence {
         margin: 0;
         font-size: 16px;
         font-weight: 600;
@@ -58,7 +58,7 @@ st.markdown(
     }
 
     .healthy-box h3,
-    .healthy-box p {
+    .healthy-box .confidence {
         color: #123D16 !important;
     }
 
@@ -69,7 +69,7 @@ st.markdown(
     }
 
     .disease-box h3,
-    .disease-box p {
+    .disease-box .confidence {
         color: #7F0000 !important;
     }
     </style>
@@ -141,31 +141,56 @@ det = load()
 
 
 # =====================================================
-# PILIH METODE INPUT FOTO
+# INPUT FOTO
 # =====================================================
 
-mode = st.radio(
-    "Pilih metode input foto:",
-    ["🖼️ Unggah Foto", "📷 Kamera"],
-    horizontal=True
-)
+tab_cam, tab_up = st.tabs([
+    "📷 Kamera",
+    "🖼️ Unggah foto"
+])
 
-f = None
+with tab_cam:
 
-if mode == "📷 Kamera":
-
-    f = st.camera_input(
+    shot = st.camera_input(
         "Arahkan kamera ke daun, lalu ambil foto",
         key="camera_photo"
     )
 
-else:
+    proses_kamera = st.button(
+        "🔍 Analisis Foto",
+        key="proses_kamera",
+        disabled=shot is None,
+        use_container_width=True
+    )
 
-    f = st.file_uploader(
+
+with tab_up:
+
+    upl = st.file_uploader(
         "Pilih foto daun",
         type=["jpg", "jpeg", "png"],
         key="uploaded_photo"
     )
+
+    proses_upload = st.button(
+        "🔍 Analisis Foto",
+        key="proses_upload",
+        disabled=upl is None,
+        use_container_width=True
+    )
+
+
+# =====================================================
+# MENENTUKAN FOTO YANG AKAN DIANALISIS
+# =====================================================
+
+f = None
+
+if proses_kamera:
+    f = shot
+
+elif proses_upload:
+    f = upl
 
 
 # =====================================================
@@ -212,7 +237,7 @@ if f is not None:
 
             tanaman, kondisi = display_label.split(" - ", 1)
 
-            # Emoji tanaman
+            # Emoji sesuai jenis tanaman
             emoji_tanaman = PLANT_EMOJI.get(
                 tanaman.upper(),
                 "🌿"
@@ -220,7 +245,7 @@ if f is not None:
 
 
             # =============================================
-            # MENENTUKAN WARNA HASIL
+            # MENENTUKAN WARNA HASIL PREDIKSI
             # =============================================
 
             if kondisi == "SEHAT":
@@ -242,22 +267,21 @@ if f is not None:
                     <h3>
                         {emoji_tanaman} {tanaman.upper()} — {kondisi}
                     </h3>
-                    <p>
-                        Keyakinan Model:
-                        {r['confidence'] * 100:.1f}%
-                    </p>
+
+                    <div class="confidence">
+                        Keyakinan Model: {r['confidence'] * 100:.1f}%
+                    </div>
                 </div>
                 """,
                 unsafe_allow_html=True
             )
-
-            st.divider()
 
 
             # =============================================
             # 3 TEBAKAN TERATAS
             # =============================================
 
+            # Tidak menggunakan st.divider() di sini
             st.markdown("**3 Tebakan Teratas**")
 
             for nama, p in top3:
@@ -311,6 +335,7 @@ if f is not None:
                 "atau gambar terlalu tidak jelas. "
                 "Coba foto lebih dekat dengan latar polos."
             )
+
 
             # =============================================
             # 3 TEBAKAN TERATAS
