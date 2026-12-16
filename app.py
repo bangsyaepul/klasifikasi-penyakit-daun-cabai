@@ -1,3 +1,4 @@
+
 # app.py - Deteksi Penyakit Daun
 # Jalankan: streamlit run app.py
 
@@ -22,15 +23,24 @@ st.title("🌶️ Deteksi Penyakit Daun Cabai")
 st.caption(
     "Foto satu daun dengan latar polos dan cahaya cukup "
     "untuk hasil terbaik."
-) 
+)
+
+
 # =====================================================
-# CSS KOTAK HASIL PREDIKSI
+# CSS RESPONSIVE
 # =====================================================
 
 st.markdown(
     """
     <style>
+
+    /* =========================================
+       KOTAK HASIL PREDIKSI
+    ========================================= */
+
     .result-box {
+        width: 100%;
+        box-sizing: border-box;
         padding: 18px;
         border-radius: 12px;
         border: 2px solid;
@@ -40,6 +50,7 @@ st.markdown(
     .result-box h3 {
         margin: 0 0 12px 0;
         font-size: 22px;
+        line-height: 1.4;
     }
 
     .result-box p {
@@ -48,6 +59,7 @@ st.markdown(
         font-weight: 600;
     }
 
+    /* Hijau untuk sehat */
     .healthy-box {
         background-color: #A5D6A7;
         border-color: #1B5E20;
@@ -59,6 +71,7 @@ st.markdown(
         color: #123D16 !important;
     }
 
+    /* Merah untuk penyakit */
     .disease-box {
         background-color: #EF9A9A;
         border-color: #B71C1C;
@@ -69,6 +82,107 @@ st.markdown(
     .disease-box p {
         color: #7F0000 !important;
     }
+
+
+    /* =========================================
+       3 TEBAKAN TERATAS
+    ========================================= */
+
+    .top3-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-top: 20px;
+        margin-bottom: 22px;
+    }
+
+    .top3-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 12px;
+        margin-bottom: 22px;
+        box-sizing: border-box;
+    }
+
+    .top3-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 16px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .top3-percent {
+        flex: 0 0 75px;
+        width: 75px;
+        text-align: right;
+        white-space: nowrap;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.5;
+    }
+
+
+    /* =========================================
+       RESPONSIVE TABLET
+    ========================================= */
+
+    @media screen and (max-width: 768px) {
+
+        .result-box {
+            padding: 16px;
+        }
+
+        .top3-row {
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+    }
+
+
+    /* =========================================
+       RESPONSIVE HANDPHONE
+    ========================================= */
+
+    @media screen and (max-width: 480px) {
+
+        .result-box {
+            padding: 15px;
+            border-radius: 11px;
+        }
+
+        .result-box h3 {
+            font-size: 19px;
+        }
+
+        .result-box p {
+            font-size: 15px;
+        }
+
+        .top3-title {
+            font-size: 15px;
+            margin-bottom: 20px;
+        }
+
+        .top3-row {
+            gap: 8px;
+            margin-bottom: 19px;
+        }
+
+        .top3-name {
+            font-size: 15px;
+        }
+
+        .top3-percent {
+            flex-basis: 70px;
+            width: 70px;
+            font-size: 15px;
+        }
+
+    }
+
     </style>
     """,
     unsafe_allow_html=True
@@ -101,29 +215,6 @@ PLANT_EMOJI = {
 
 
 # =====================================================
-# INFORMASI PENYAKIT
-# =====================================================
-
-INFO = {
-    "LEAFCURL": (
-        "Penyakit Leaf Curl menyebabkan daun keriting "
-        "dan menggulung."
-    ),
-
-    "YELLOWWISS": (
-        "Virus kuning menyebabkan daun menguning "
-        "dan pertumbuhan tanaman terhambat."
-    ),
-
-    "TYLCV": (
-        "TYLCV (Tomato Yellow Leaf Curl Virus): "
-        "daun menguning dan menggulung ke atas, "
-        "serta tanaman dapat menjadi kerdil."
-    )
-}
-
-
-# =====================================================
 # LOAD MODEL
 # =====================================================
 
@@ -135,6 +226,42 @@ def load():
 
 
 det = load()
+
+
+# =====================================================
+# FUNGSI MENAMPILKAN 3 TEBAKAN TERATAS
+# =====================================================
+
+def tampilkan_top3(top3):
+
+    st.markdown(
+        '<div class="top3-title">3 Tebakan Teratas</div>',
+        unsafe_allow_html=True
+    )
+
+    for nama, p in top3:
+
+        nama_tampilan = LABEL_DISPLAY.get(
+            nama,
+            nama.upper()
+        )
+
+        st.markdown(
+            f"""
+            <div class="top3-row">
+
+                <div class="top3-name">
+                    {nama_tampilan}
+                </div>
+
+                <div class="top3-percent">
+                    {p * 100:.1f}%
+                </div>
+
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
 
 # =====================================================
@@ -182,7 +309,10 @@ if f is not None:
         disp = img.copy()
         disp.thumbnail((800, 800))
 
-        st.image(disp)
+        st.image(
+            disp,
+            use_container_width=True
+        )
 
         # Proses analisis
         with st.spinner("Menganalisis gambar..."):
@@ -207,7 +337,9 @@ if f is not None:
                 original_label.upper()
             )
 
-            tanaman, kondisi = display_label.split(" - ", 1)
+            tanaman, kondisi = display_label.split(
+                " - ", 1
+            )
 
             # Emoji tanaman
             emoji_tanaman = PLANT_EMOJI.get(
@@ -221,11 +353,8 @@ if f is not None:
             # =============================================
 
             if kondisi == "SEHAT":
-
                 warna_box = "healthy-box"
-
             else:
-
                 warna_box = "disease-box"
 
 
@@ -236,64 +365,27 @@ if f is not None:
             st.markdown(
                 f"""
                 <div class="result-box {warna_box}">
+
                     <h3>
                         {emoji_tanaman} {tanaman.upper()} — {kondisi}
                     </h3>
+
                     <p>
                         Keyakinan Model:
                         {r['confidence'] * 100:.1f}%
                     </p>
+
                 </div>
                 """,
                 unsafe_allow_html=True
             )
-
-            st.divider()
 
 
             # =============================================
             # 3 TEBAKAN TERATAS
             # =============================================
 
-            st.markdown("**3 Tebakan Teratas**")
-
-            for nama, p in top3:
-
-                nama_tampilan = LABEL_DISPLAY.get(
-                    nama,
-                    nama.upper()
-                )
-
-                col1, col2 = st.columns([3, 1])
-
-                with col1:
-                    st.write(nama_tampilan)
-
-                with col2:
-                    st.markdown(
-                        f"""
-                        <div style="
-                            text-align: right;
-                            font-weight: 600;
-                        ">
-                            {p * 100:.1f}%
-                        </div>
-                        """,
-                        unsafe_allow_html=True
-                    )
-
-
-            # =============================================
-            # INFORMASI PENYAKIT
-            # =============================================
-
-            if kondisi in INFO:
-
-                st.divider()
-
-                st.markdown("**Informasi Penyakit**")
-
-                st.write(INFO[kondisi])
+            tampilkan_top3(top3)
 
 
         # =================================================
@@ -309,38 +401,9 @@ if f is not None:
                 "Coba foto lebih dekat dengan latar polos."
             )
 
-            # =============================================
-            # 3 TEBAKAN TERATAS
-            # =============================================
+            # Menampilkan 3 tebakan teratas
+            tampilkan_top3(top3)
 
-            with st.container(border=True):
-
-                st.markdown("**3 Tebakan Teratas**")
-
-                for nama, p in top3:
-
-                    nama_tampilan = LABEL_DISPLAY.get(
-                        nama,
-                        nama.upper()
-                    )
-
-                    col1, col2 = st.columns([3, 1])
-
-                    with col1:
-                        st.write(nama_tampilan)
-
-                    with col2:
-                        st.markdown(
-                            f"""
-                            <div style="
-                                text-align: right;
-                                font-weight: 600;
-                            ">
-                                {p * 100:.1f}%
-                            </div>
-                            """,
-                            unsafe_allow_html=True
-                        )
 
     except Exception as e:
 
